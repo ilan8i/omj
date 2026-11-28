@@ -50,8 +50,12 @@ class RuleList:
 
     @property
     def is_fully_visible(self) -> bool:
-        """列表一次能显示全部目标项时，没有滚动余量。"""
-        return bool(self.array) and self.max_show >= len(self.array)
+        """列表一次能显示全部目标项时，没有滚动余量。
+
+        单项图片目标（如神社里的狭间暗域入口）不适用：
+        目标可能不在当前视野内，需要允许滑动寻找。
+        """
+        return len(self.array) > 1 and self.max_show >= len(self.array)
 
     def __hash__(self):
         return hash((self.folder, self.is_vertical, self.is_image, self.is_ocr, tuple(self.roi_back), tuple(self.size), tuple(self.array)))
