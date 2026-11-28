@@ -29,6 +29,16 @@ from tasks.GlobalGame.config_emergency import FriendInvitation
 from typing import Union
 
 
+def _is_multi_frame_rule(target) -> bool:
+    """是否为挂载了多帧目标的规则。
+
+    ``RuleGif.attach_to`` 会把 ``targets`` 列表和匹配方法原地挂到一个 ``RuleImage``
+    实例上。这类规则无法用单条 payload 预取匹配结果，必须交给 ``RuleGif.search``
+    逐帧匹配；否则单帧缓存命中会绕过逐帧逻辑。
+    """
+    return isinstance(target, RuleImage) and getattr(target, 'targets', None) is not None
+
+
 class BaseTask(GlobalGameAssets, CostumeBase):
     config: Config = None
     device: Device = None
@@ -173,6 +183,9 @@ class BaseTask(GlobalGameAssets, CostumeBase):
         for target in targets:
             if not isinstance(target, RuleImage):
                 continue
+            # 多帧规则（RuleGif）不能预取，见 _is_multi_frame_rule 注释
+            if _is_multi_frame_rule(target):
+                continue
             cache_key = id(target)
             if cache_key in seen:
                 continue
@@ -214,7 +227,7 @@ class BaseTask(GlobalGameAssets, CostumeBase):
         if isinstance(target, RuleOcr):
             appear = self.ocr_appear(target, interval)
         elif isinstance(target, RuleImage):
-            if threshold is None:
+            if threshold is None and not _is_multi_frame_rule(target):
                 cached_result = self.device.get_image_batch_cache(target, frame_id=self.device.image_frame_id)
                 if cached_result is not None:
                     appear = target._apply_match_result(cached_result)
