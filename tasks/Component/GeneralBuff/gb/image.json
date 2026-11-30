@@ -63,7 +63,7 @@
     "description": "description"
   },
   {
-    "itemName": "open_yellow",
+    "itemName": "buff_open_yellow",
     "imageName": "gb_open_yellow.png",
     "roiFront": "774,299,13,18",
     "roiBack": "766,133,35,366",
@@ -72,7 +72,7 @@
     "description": "description"
   },
   {
-    "itemName": "close_red",
+    "itemName": "buff_close_red",
     "imageName": "gb_close_red.png",
     "roiFront": "773,365,12,20",
     "roiBack": "764,134,38,369",

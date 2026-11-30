@@ -84,12 +84,12 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         # 这两个规则是 GeneralBuffAssets 的类级共享对象。直接改 roi_back
         # 会污染同一进程内后续任务（例如 Chess 的 _burst），因此先复制到
         # 当前任务实例，再只修改实例副本。
-        self.I_OPEN_YELLOW = copy(self.I_OPEN_YELLOW)
-        self.I_CLOSE_RED = copy(self.I_CLOSE_RED)
-        self.I_OPEN_YELLOW.roi_front = list(self.I_OPEN_YELLOW.roi_front)
-        self.I_CLOSE_RED.roi_front = list(self.I_CLOSE_RED.roi_front)
-        self.I_OPEN_YELLOW.roi_back = list(area)  # 动态设置roi
-        self.I_CLOSE_RED.roi_back = list(area)
+        self.I_BUFF_OPEN_YELLOW = copy(self.I_BUFF_OPEN_YELLOW)
+        self.I_BUFF_CLOSE_RED = copy(self.I_BUFF_CLOSE_RED)
+        self.I_BUFF_OPEN_YELLOW.roi_front = list(self.I_BUFF_OPEN_YELLOW.roi_front)
+        self.I_BUFF_CLOSE_RED.roi_front = list(self.I_BUFF_CLOSE_RED.roi_front)
+        self.I_BUFF_OPEN_YELLOW.roi_back = list(area)  # 动态设置roi
+        self.I_BUFF_CLOSE_RED.roi_back = list(area)
 
     def gold_50(self, is_open: bool = True) -> bool:
         """
@@ -106,10 +106,10 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         self.set_switch_area(area)
         if is_open:
             logger.info('Start open gold50 buff')
-            self.ui_click(self.I_CLOSE_RED, self.I_OPEN_YELLOW, interval=1)
+            self.ui_click(self.I_BUFF_CLOSE_RED, self.I_BUFF_OPEN_YELLOW, interval=1)
             return True
         logger.info('Start close gold50 buff')
-        self.ui_click(self.I_OPEN_YELLOW, self.I_CLOSE_RED, interval=1)
+        self.ui_click(self.I_BUFF_OPEN_YELLOW, self.I_BUFF_CLOSE_RED, interval=1)
         return True
 
     def gold_100(self, is_open: bool = True) -> bool:
@@ -127,10 +127,10 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         self.set_switch_area(area)
         if is_open:
             logger.info('Start open gold100 buff')
-            self.ui_click(self.I_CLOSE_RED, self.I_OPEN_YELLOW, interval=1)
+            self.ui_click(self.I_BUFF_CLOSE_RED, self.I_BUFF_OPEN_YELLOW, interval=1)
             return True
         logger.info('Start close gold100 buff')
-        self.ui_click(self.I_OPEN_YELLOW, self.I_CLOSE_RED, interval=1)
+        self.ui_click(self.I_BUFF_OPEN_YELLOW, self.I_BUFF_CLOSE_RED, interval=1)
         return True
 
     def exp_50(self, is_open: bool = True) -> bool:
@@ -149,7 +149,7 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
             area = self.get_area(self.O_EXP_50)
             if area:
                 self.set_switch_area(area)
-            if not area or (not self.appear(self.I_CLOSE_RED) and not self.appear(self.I_OPEN_YELLOW)):
+            if not area or (not self.appear(self.I_BUFF_CLOSE_RED) and not self.appear(self.I_BUFF_OPEN_YELLOW)):
                 self.device.swipe(p2=(530, 240), p1=(580, 320))
                 max_swipe -= 1
                 time.sleep(1)
@@ -157,10 +157,10 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
             break
         if is_open:
             logger.info('Start open exp50 buff')
-            self.ui_click(self.I_CLOSE_RED, self.I_OPEN_YELLOW, interval=1)
+            self.ui_click(self.I_BUFF_CLOSE_RED, self.I_BUFF_OPEN_YELLOW, interval=1)
             return True
         logger.info('Start close exp50 buff')
-        self.ui_click(self.I_OPEN_YELLOW, self.I_CLOSE_RED, interval=1)
+        self.ui_click(self.I_BUFF_OPEN_YELLOW, self.I_BUFF_CLOSE_RED, interval=1)
         return True
 
     def exp_100(self, is_open: bool = True) -> bool:
@@ -179,7 +179,7 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
             area = self.get_area(self.O_EXP_100)
             if area:
                 self.set_switch_area(area)
-            if not area or (not self.appear(self.I_CLOSE_RED) and not self.appear(self.I_OPEN_YELLOW)):
+            if not area or (not self.appear(self.I_BUFF_CLOSE_RED) and not self.appear(self.I_BUFF_OPEN_YELLOW)):
                 self.device.swipe(p2=(530, 240), p1=(580, 320))
                 max_swipe -= 1
                 time.sleep(1)
@@ -187,10 +187,10 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
             break
         if is_open:
             logger.info('Start open exp100 buff')
-            self.ui_click(self.I_CLOSE_RED, self.I_OPEN_YELLOW, interval=1)
+            self.ui_click(self.I_BUFF_CLOSE_RED, self.I_BUFF_OPEN_YELLOW, interval=1)
             return True
         logger.info('Start close exp100 buff')
-        self.ui_click(self.I_OPEN_YELLOW, self.I_CLOSE_RED, interval=1)
+        self.ui_click(self.I_BUFF_OPEN_YELLOW, self.I_BUFF_CLOSE_RED, interval=1)
         return True
 
     def get_area_image(self, target: RuleImage) -> Optional[tuple[int, int, int, int]]:
@@ -228,10 +228,10 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         self.set_switch_area(area)
         if is_open:
             logger.info('Start open awake buff')
-            self.ui_click(self.I_CLOSE_RED, self.I_OPEN_YELLOW, interval=1)
+            self.ui_click(self.I_BUFF_CLOSE_RED, self.I_BUFF_OPEN_YELLOW, interval=1)
             return True
         logger.info('Start close awake buff')
-        self.ui_click(self.I_OPEN_YELLOW, self.I_CLOSE_RED, interval=1)
+        self.ui_click(self.I_BUFF_OPEN_YELLOW, self.I_BUFF_CLOSE_RED, interval=1)
         return True
 
     def soul(self, is_open: bool = True):
@@ -249,10 +249,10 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         self.set_switch_area(area)
         if is_open:
             logger.info('Start open soul buff')
-            self.ui_click(self.I_CLOSE_RED, self.I_OPEN_YELLOW, interval=1)
+            self.ui_click(self.I_BUFF_CLOSE_RED, self.I_BUFF_OPEN_YELLOW, interval=1)
             return True
         logger.info('Start close soul buff')
-        self.ui_click(self.I_OPEN_YELLOW, self.I_CLOSE_RED, interval=1)
+        self.ui_click(self.I_BUFF_OPEN_YELLOW, self.I_BUFF_CLOSE_RED, interval=1)
         return True
 
     def reject_invite(self):

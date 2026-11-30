@@ -123,8 +123,10 @@ class ChessBattleNavigationMixin:
                 time.sleep(self.CHESS_EXIT_SCREENSHOT_INTERVAL)
                 continue
 
-            if self.appear(self.I_CHECK_CHESS):
-                logger.debug('Global Chess result flow: lobby reached')
+            # 结算/退出过渡页会短暂露出大厅按钮，必须在见过排名页后才能认定
+            # 已经回到大厅，否则会在结算页出现前提前返回。
+            if rank_recovery_started and self.appear(self.I_CHECK_CHESS):
+                logger.debug('Global Chess result flow: lobby reached from rank page')
                 return True
 
             rank_page = self.appear(self.I_CHECK_CHESS_RANK)
