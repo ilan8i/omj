@@ -73,79 +73,52 @@ class Special(Buy, MallNavbar):
         self.buy_more(self.I_SP_BUY_TOTEM)
         time.sleep(1)
 
-    def _special_medium(self, buy_number: int = 10):
-        """
-        购买中级盘，要求必须下滑出现中级盘
-        :return:
-        """
-        logger.hr('Buy medium', 3)
+    def _swipe_until_appear(self, target: RuleImage) -> bool:
+        """向下滑动直到目标商品出现在画面中。"""
+        while 1:
+            self.screenshot()
+            if self.appear(target):
+                return True
+            if self.appear(self.I_SP_SWIPE_CHECK):
+                logger.warning(f'{target.name} not found after swipe to bottom')
+                return False
+            if self.swipe(self.S_SP_DOWN, interval=2):
+                time.sleep(2)
+
+    def _buy_special_discs(self, target: RuleImage, buy_number: int, label: str):
+        """分批购买式盘，每批前确保目标滑入视野，遇上限则视为完成。"""
+        logger.hr(f'Buy {label}', 3)
         if buy_number <= 0:
-            logger.info('Buy medium is disabled')
+            logger.info(f'Buy {label} is disabled')
             return
-        # 检查剩余数量
-        remain_number = self._special_check_remain(self.I_SP_BUY_MEDIUM)
+        remain_number = self._special_check_remain(target)
         if remain_number < buy_number:
-            logger.warning(f'Medium is not enough: {remain_number}')
+            logger.warning(f'{label} is not enough: {remain_number}')
             if remain_number <= 0:
-                logger.warning('Medium remain is empty')
+                logger.warning(f'{label} remain is empty')
                 return
             buy_number = remain_number
-        # 用金币买的没必要再检查金币
-        # 购买 , 中级盘一次最多购买20个
         buy_max = 20
         logger.info(f'Buy number is {buy_number}')
-        if buy_number >= buy_max:
-            buy_cycles_number = buy_number // buy_max
-            buy_res_number = buy_number % buy_max
-        else:
-            buy_cycles_number = None
-            buy_res_number = buy_number
-
-        if buy_cycles_number:
-            for i in range(buy_cycles_number):
-                self.buy_more(self.I_SP_BUY_MEDIUM)
-                time.sleep(0.5)
-        if buy_res_number:
-            self.buy_more(self.I_SP_BUY_MEDIUM, buy_res_number)
+        rounds = [None] * (buy_number // buy_max)
+        if buy_number % buy_max:
+            rounds.append(buy_number % buy_max)
+        for batch in rounds:
+            if not self._swipe_until_appear(target):
+                return
+            ret = self.buy_more(target) if batch is None else self.buy_more(target, batch)
+            if ret is False:
+                logger.warning(f'{label} bondling disc click no response or limit reached, treat as purchased')
+                return
             time.sleep(0.5)
+
+    def _special_medium(self, buy_number: int = 10):
+        """购买中级盘，要求必须下滑出现中级盘。"""
+        self._buy_special_discs(self.I_SP_BUY_MEDIUM, buy_number, 'Medium')
 
     def _special_low(self, buy_number: int = 10):
-        """
-        购买低级盘，要求必须下滑出现低级盘
-        :return:
-        """
-        logger.hr('Buy low', 3)
-        if buy_number <= 0:
-            logger.info('Buy low is disabled')
-            return
-        # 检查剩余数量
-        remain_number = self._special_check_remain(self.I_SP_BUY_LOW)
-        if remain_number < buy_number:
-            logger.warning(f'Low is not enough: {remain_number}')
-            if remain_number <= 0:
-                logger.warning('Low remain is empty')
-                return
-            buy_number = remain_number
-        # 用金币买的没必要再检查金币
-        # 购买 , 低级级盘一次最多购买20个
-        buy_max = 20
-        logger.info(f'Buy number is {buy_number}')
-        if buy_number >= buy_max:
-            buy_cycles_number = buy_number // buy_max
-            buy_res_number = buy_number % buy_max
-        else:
-            buy_cycles_number = None
-            buy_res_number = buy_number
-        if buy_cycles_number:
-            for i in range(buy_cycles_number):
-                ret = self.buy_more(self.I_SP_BUY_LOW)
-                # 溢出了就不买了
-                if ret is not None and not ret:
-                    break
-                time.sleep(0.5)
-        if buy_res_number:
-            self.buy_more(self.I_SP_BUY_LOW, buy_res_number)
-            time.sleep(0.5)
+        """购买低级盘，要求必须下滑出现低级盘。"""
+        self._buy_special_discs(self.I_SP_BUY_LOW, buy_number, 'Low')
 
     def _special_check_remain(self, target: RuleImage):
         """
