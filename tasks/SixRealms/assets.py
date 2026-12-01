@@ -71,21 +71,21 @@ class SixRealmsAssets:
 	# 大boss挑战 
 	I_BOSS_FIRE = RuleImage(roi_front=(1128,576,100,100), roi_back=(1091,557,156,147), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_fire.png")
 	# description 
-	I_BOSS_TEAM_LOCK = RuleImage(roi_front=(1139,493,21,21), roi_back=(1130,487,38,43), threshold=0.95, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_team_lock.png")
+	I_BOSS_TEAM_LOCK = RuleImage(roi_front=(1129,530,21,15), roi_back=(1101,481,132,89), threshold=0.95, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_team_lock.png")
 	# description 
-	I_BOSS_TEAM_UNLOCK = RuleImage(roi_front=(1138,497,22,21), roi_back=(1127,491,40,41), threshold=0.95, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_team_unlock.png")
+	I_BOSS_TEAM_UNLOCK = RuleImage(roi_front=(1129,528,19,18), roi_back=(1095,481,151,95), threshold=0.95, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_team_unlock.png")
 	# description 
 	I_BOSS_SKIP = RuleImage(roi_front=(1131,13,100,42), roi_back=(1113,5,136,62), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_skip.png")
 	# 御神获得经验 
 	I_BOSS_GET_EXP = RuleImage(roi_front=(561,109,171,45), roi_back=(492,86,281,100), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_get_exp.png")
 	# description 
-	I_BOSS_SHARE = RuleImage(roi_front=(1090,604,70,74), roi_back=(1074,587,100,100), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_share.png")
+	I_BOSS_SHARE = RuleImage(roi_front=(1090,604,70,74), roi_back=(1068,573,212,147), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_share.png")
 	# 结算的椒图 
 	I_BOSS_SHUTU = RuleImage(roi_front=(108,141,173,122), roi_back=(53,70,273,278), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_shutu.png")
 	# description 
-	I_BOSS_BATTLE_AGAIN = RuleImage(roi_front=(435,408,181,59), roi_back=(409,390,212,100), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_battle_again.png")
+	I_BOSS_BATTLE_AGAIN = RuleImage(roi_front=(435,403,173,64), roi_back=(409,390,212,100), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_battle_again.png")
 	# description 
-	I_BOSS_BATTLE_GIVEUP = RuleImage(roi_front=(667,408,177,59), roi_back=(649,381,219,100), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_battle_giveup.png")
+	I_BOSS_BATTLE_GIVEUP = RuleImage(roi_front=(671,399,175,59), roi_back=(649,381,219,100), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_battle_giveup.png")
 	# boss备战 
 	I_BOSS_FIRE_PREPARE = RuleImage(roi_front=(849,624,48,57), roi_back=(829,597,103,104), threshold=0.8, method="Template matching", file="./tasks/SixRealms/moon_sea/ms/ms_boss_fire_prepare.png")
 
@@ -290,6 +290,49 @@ class SixRealmsAssets:
 	# Ocr Rule Assets
 	# 商店刷新次数 
 	O_PK_STORE_REFRESH_TIME = RuleOcr(roi=(585,660,114,29), area=(585,660,114,29), mode="Single", method="Default", keyword="", name="pk_store_refresh_time")
+
+
+	# Image Rule Assets
+	# 淬炼之屿岛屿文字 
+	I_PB_LAND_TEMPER = RuleImage(roi_front=(642,315,33,95), roi_back=(124,140,1013,515), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_land_temper.png")
+	# 宁息之屿岛屿文字 
+	I_PB_LAND_SHOP = RuleImage(roi_front=(642,344,32,94), roi_back=(124,140,1013,515), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_land_shop.png")
+	# 混沌之屿岛屿文字 
+	I_PB_LAND_CHAOS = RuleImage(roi_front=(711,381,30,89), roi_back=(124,140,1013,515), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_land_chaos.png")
+	# 神秘之屿岛屿文字 
+	I_PB_LAND_MYSTERY = RuleImage(roi_front=(905,401,30,90), roi_back=(124,140,1013,515), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_land_mystery.png")
+	# 鏖战之屿岛屿文字 
+	I_PB_LAND_FIRE = RuleImage(roi_front=(371,396,28,88), roi_back=(124,140,1013,515), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_land_fire.png")
+	# 净佛刹主界面标志 
+	I_PB_CHECK_MAIN = RuleImage(roi_front=(98,22,109,46), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_check_main.png")
+	# 鏖战之屿标题 
+	I_PB_TITLE_BATTLE = RuleImage(roi_front=(95,22,75,45), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_title_battle.png")
+	# 混沌之屿标题 
+	I_PB_TITLE_CHAOS = RuleImage(roi_front=(95,22,73,45), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_title_chaos.png")
+	# 宁息之屿标题 
+	I_PB_TITLE_SHOP = RuleImage(roi_front=(95,22,135,48), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_title_shop.png")
+	# 神秘之屿标题 
+	I_PB_TITLE_MISTERY = RuleImage(roi_front=(95,22,75,45), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_title_mistery.png")
+	# 淬炼之屿标题 
+	I_PB_TITLE_TEMPER = RuleImage(roi_front=(95,22,73,47), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_title_temper.png")
+	# 破魔伏诛BOSS标题 
+	I_PB_TITLE_BOSS = RuleImage(roi_front=(95,22,150,48), roi_back=(40,10,250,70), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_title_boss.png")
+	# 入口开启 
+	I_PB_START = RuleImage(roi_front=(1135,586,84,88), roi_back=(1050,530,220,180), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_start.png")
+	# 选式神确定 
+	I_PB_CONFIRM = RuleImage(roi_front=(1134,583,95,88), roi_back=(1050,530,220,180), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_confirm.png")
+	# 布阵开启 
+	I_PB_OPEN60 = RuleImage(roi_front=(1133,594,95,101), roi_back=(1050,530,220,180), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_open60.png")
+	# 挑战按钮 
+	I_PB_BATTLE_FIRE = RuleImage(roi_front=(1133,580,92,92), roi_back=(1050,530,220,180), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_battle_fire.png")
+	# 金刚杵选择按钮 
+	I_PB_WEAPON_SELECT = RuleImage(roi_front=(211,603,109,37), roi_back=(127,455,276,265), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_weapon_select.png")
+	# 大妖威势选择按钮 
+	I_PB_SKILL_SELECT = RuleImage(roi_front=(898,551,120,44), roi_back=(837,502,243,143), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_skill_select.png")
+	# 商店/幸运宝匣右下角离开按钮 
+	I_PB_LAND_EXIT = RuleImage(roi_front=(1187,629,59,58), roi_back=(1129,590,150,130), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_land_exit.png")
+	# 混沌精英标签 
+	I_PB_ELITE_FLAG = RuleImage(roi_front=(617,191,39,41), roi_back=(472,144,393,301), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_elite_flag.png")
 
 
 	# Click Rule Assets

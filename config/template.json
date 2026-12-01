@@ -876,6 +876,13 @@
       "enable_switch_by_name": false,
       "group_name": "",
       "team_name": ""
+    },
+    "pb_switch_soul_conf": {
+      "enable": false,
+      "switch_group_team": "-1,-1",
+      "enable_switch_by_name": false,
+      "group_name": "",
+      "team_name": ""
     }
   },
   "other_world_twilight": {
