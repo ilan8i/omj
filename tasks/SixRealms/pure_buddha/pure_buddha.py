@@ -74,8 +74,12 @@ class PureBuddha(BasePureBuddha):
         self.appear_then_click(self.I_PB_LAND_EXIT, interval=1)
 
     def run_on_pb_mistery_land(self):
-        """神秘之屿：有仿造按钮则仿造大妖威势，否则直接返回主地图。"""
+        """神秘之屿：开启仿造且有仿造按钮则仿造大妖威势，否则直接返回主地图。"""
         logger.hr('mistery land')
+        if not self.config.model.six_realms.six_realms_gate.pb_mistery_imitate_enable:
+            logger.info('Pure buddha mistery imitate disabled, leave mistery land')
+            self.goto_page(pages.page_pb_main)
+            return
         if not self.appear(self.I_PB_MISTERY_IMITATE):
             logger.info('No imitate button, leave mistery land')
             self.goto_page(pages.page_pb_main)
