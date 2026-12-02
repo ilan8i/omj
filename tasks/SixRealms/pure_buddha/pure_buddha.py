@@ -1,9 +1,9 @@
 import time
 from typing import Callable
 
+from module.base.timer import Timer
 from module.exception import TaskEnd
 from module.logger import logger
-from tasks.GlobalGame.assets import GlobalGameAssets
 from tasks.SixRealms.pure_buddha.base_pure_buddha import BasePureBuddha
 import tasks.SixRealms.pure_buddha.page as pages
 
@@ -74,8 +74,33 @@ class PureBuddha(BasePureBuddha):
         self.appear_then_click(self.I_PB_LAND_EXIT, interval=1)
 
     def run_on_pb_mistery_land(self):
-        """神秘之屿：点左上返回"""
-        self.appear_then_click(GlobalGameAssets.I_UI_BACK_BLUE, interval=1)
+        """神秘之屿：有仿造按钮则仿造大妖威势，否则直接返回主地图。"""
+        logger.hr('mistery land')
+        if not self.appear(self.I_PB_MISTERY_IMITATE):
+            logger.info('No imitate button, leave mistery land')
+            self.goto_page(pages.page_pb_main)
+            return
+        if not self.appear_then_click(self.I_PB_MISTERY_SKILL_POWER, interval=1):
+            logger.info('Skill power not found, leave mistery land')
+            self.goto_page(pages.page_pb_main)
+            return
+        max_imitate = 3
+        timeout = Timer(15).start()
+        while not timeout.reached():
+            self.screenshot()
+            if self.get_current_page() == pages.page_pb_main:
+                return
+            if max_imitate <= 0:
+                logger.warning('Imitate retry limit reached, leave mistery land')
+                break
+            if self.appear(self.I_MISTERY_IMITATE_SUCCESS):
+                self.click(pages.random_click(), interval=1.5)
+                continue
+            if self.appear_then_click(self.I_UI_CONFIRM, interval=1.5):
+                continue
+            if self.appear_then_click(self.I_PB_MISTERY_IMITATE, interval=2.5):
+                max_imitate -= 1
+        self.goto_page(pages.page_pb_main)
 
     def run_on_pb_chaos(self):
         """混沌：没有精英标志就是宝箱，点右下角离开"""
