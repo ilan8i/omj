@@ -342,6 +342,8 @@ class SixRealmsAssets:
 	I_PB_MISTERY_SKILL_POWER = RuleImage(roi_front=(841,197,50,39), roi_back=(811,162,105,106), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_mistery_skill_power.png")
 	# 净佛刹的「仿造」按钮 
 	I_PB_MISTERY_IMITATE = RuleImage(roi_front=(1154,610,82,82), roi_back=(1137,598,119,113), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_mistery_imitate.png")
+	#  
+	I_PB_CONTINUE = RuleImage(roi_front=(1135,586,84,88), roi_back=(1050,530,220,180), threshold=0.8, method="Template matching", file="./tasks/SixRealms/pure_buddha/pb/pb_pb_continue.png")
 
 
 	# Click Rule Assets

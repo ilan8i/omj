@@ -10,9 +10,15 @@ from tasks.SixRealms.page import page_pure_buddha_realm
 # 净佛刹准备流程：选式神 -> 布阵 -> 金刚杵 -> 大妖威势
 page_pb_prepare = Page(any_of(SixRealmsAssets.I_PB_CONFIRM, SixRealmsAssets.I_PB_OPEN60,
                               SixRealmsAssets.I_PB_WEAPON_SELECT, SixRealmsAssets.I_PB_SKILL_SELECT))
-# 入口页也有“净佛刹”标题，用开启按钮排除
-page_pb_main = Page(all_of(SixRealmsAssets.I_PB_CHECK_MAIN, not_(SixRealmsAssets.I_PB_START)),
-                    category="pure_buddha", priority=25)
+# 入口页也有“净佛刹”标题，用开启/继续按钮排除
+page_pb_main = Page(
+    all_of(
+        SixRealmsAssets.I_PB_CHECK_MAIN,
+        not_(any_of(SixRealmsAssets.I_PB_START, SixRealmsAssets.I_PB_CONTINUE)),
+    ),
+    category="pure_buddha",
+    priority=25,
+)
 page_pb_prepare.connect(page_pb_main, sequence(SixRealmsAssets.I_PB_CONFIRM, SixRealmsAssets.I_PB_OPEN60,
                                                SixRealmsAssets.I_PB_WEAPON_SELECT, SixRealmsAssets.I_PB_SKILL_SELECT,
                                                success_index=3),
