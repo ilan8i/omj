@@ -200,11 +200,13 @@ def retry(func):
 
 
 def nemu_ipc_dll_candidates(nemu_folder: str, version: str | None = None) -> list[str]:
-    """返回 external_renderer_ipc.dll 的候选路径，优先当前 MuMu 版本。
+    """返回 external_renderer_ipc.dll 的候选路径。
 
     MuMu 12.0 升级到 15.0 后，``nx_device/12.0`` 和 ``nx_device/15.0``
-    可能同时存在。此时必须优先加载当前实例版本对应的 DLL，
-    否则 15.0 实例会误用残留的 12.0 驱动。
+    可能同时存在。实测 MuMu 15 的 15.0 DLL 截图正常，但
+    ``nemu_input_event_touch_down`` 注入的触摸不会被游戏识别（系统指针能看到，
+    游戏内无响应）；兼容的 12.0 DLL 截图和触摸都正常。因此 MuMu 15 也优先
+    使用 12.0 DLL，只有它不存在时才退回 15.0 DLL。
     """
     dll_12 = os.path.abspath(os.path.join(
         nemu_folder, './nx_device/12.0/shell/sdk/external_renderer_ipc.dll'))
@@ -213,11 +215,11 @@ def nemu_ipc_dll_candidates(nemu_folder: str, version: str | None = None) -> lis
     legacy = os.path.abspath(os.path.join(
         nemu_folder, './shell/sdk/external_renderer_ipc.dll'))
 
-    versions = {'12.0': dll_12, '15.0': dll_15}
-    if version in versions:
-        order = [versions[version]]
-        order += [path for ver, path in versions.items() if ver != version]
-        order.append(legacy)
+    if version == '15.0':
+        # 15.0 DLL 的输入注入有问题，优先兼容的 12.0 DLL
+        order = [dll_12, dll_15, legacy]
+    elif version == '12.0':
+        order = [dll_12, legacy, dll_15]
     else:
         # 未知版本：保持原有顺序，旧版 shell 优先
         order = [legacy, dll_12, dll_15]
