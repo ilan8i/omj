@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import atexit
 import hashlib
-import json
 import multiprocessing
 import os
 import pickle
@@ -40,8 +39,9 @@ _BUNDLED_MODEL_DIRS = (
     "PP-OCRv6_medium_det_onnx",
     "PP-OCRv6_medium_rec_onnx",
 )
+# PaddleOCR/PaddleX 3.x 的 ONNX 官方模型包只包含 inference.onnx + inference.yml，
+# 不再提供 inference.json；旧版本把它当成必需文件，导致下载成功后仍被判为不完整。
 _BUNDLED_MODEL_FILES = (
-    "inference.json",
     "inference.onnx",
     "inference.yml",
 )
@@ -53,7 +53,6 @@ _OCR_RESULT_CACHE_MAX_COUNT = 128
 _OCR_CACHE_MISS = object()
 _OCR_MODEL_DOWNLOAD_TIMEOUT_SECONDS = 900.0
 _OCR_MODEL_MIN_FILE_SIZE = {
-    "inference.json": 1024,
     "inference.onnx": 1024 * 1024,
     "inference.yml": 128,
 }
@@ -115,7 +114,7 @@ def _bundled_ocr_cache_home() -> Path:
 
 
 def _bundled_ocr_model_issues(official_models: Path | None = None) -> list[str]:
-    """检查中模型所需文件是否存在、大小合理且JSON配置可解析。"""
+    """检查中模型所需文件是否存在且大小合理。"""
     if official_models is None:
         official_models = _bundled_ocr_cache_home() / "official_models"
 
@@ -137,12 +136,6 @@ def _bundled_ocr_model_issues(official_models: Path | None = None) -> list[str]:
                 issues.append(
                     f"truncated:{relative_path}:{actual_size}<{minimum_size}"
                 )
-                continue
-            if filename == "inference.json":
-                try:
-                    json.loads(path.read_text(encoding="utf-8"))
-                except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-                    issues.append(f"invalid-json:{relative_path}:{exc}")
     return issues
 
 
@@ -154,14 +147,18 @@ def _download_bundled_ocr_models(cache_home: str) -> None:
 
     from paddleocr import PaddleOCR
 
-    PaddleOCR(
-        text_detection_model_name="PP-OCRv6_medium_det",
-        text_recognition_model_name="PP-OCRv6_medium_rec",
-        engine="onnxruntime",
-        use_doc_orientation_classify=False,
-        use_doc_unwarping=False,
-        use_textline_orientation=False,
-    )
+    try:
+        PaddleOCR(
+            text_detection_model_name="PP-OCRv6_medium_det",
+            text_recognition_model_name="PP-OCRv6_medium_rec",
+            engine="onnxruntime",
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+        )
+    except Exception:
+        logger.exception('Failed to download PaddleOCR medium models')
+        raise
 
 
 def _remove_model_path(path: Path) -> None:
