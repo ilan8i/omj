@@ -120,7 +120,15 @@ class ConnectionAttr:
 
     @cached_property
     def is_mumu_family(self):
-        return self.serial == '127.0.0.1:7555'
+        # MuMu 6 的固定端口
+        if self.serial == '127.0.0.1:7555':
+            return True
+        # MuMu 12/15：16384 + 32 * instance_id（允许 +0/+1/+2 的子端口）
+        try:
+            port = int(self.serial.rsplit(':', 1)[1])
+        except (AttributeError, IndexError, ValueError):
+            return False
+        return 16384 <= port <= 16384 + 32 * 31 + 2
 
     @cached_property
     def is_emulator(self):

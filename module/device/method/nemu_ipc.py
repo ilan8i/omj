@@ -2,6 +2,7 @@ import asyncio
 import ctypes
 import os
 import random
+import re
 import sys
 from functools import partial, wraps
 from pathlib import Path
@@ -198,26 +199,52 @@ def retry(func):
     return retry_wrapper
 
 
+def nemu_ipc_dll_candidates(nemu_folder: str, version: str | None = None) -> list[str]:
+    """返回 external_renderer_ipc.dll 的候选路径，优先当前 MuMu 版本。
+
+    MuMu 12.0 升级到 15.0 后，``nx_device/12.0`` 和 ``nx_device/15.0``
+    可能同时存在。此时必须优先加载当前实例版本对应的 DLL，
+    否则 15.0 实例会误用残留的 12.0 驱动。
+    """
+    dll_12 = os.path.abspath(os.path.join(
+        nemu_folder, './nx_device/12.0/shell/sdk/external_renderer_ipc.dll'))
+    dll_15 = os.path.abspath(os.path.join(
+        nemu_folder, './nx_device/15.0/shell/sdk/external_renderer_ipc.dll'))
+    legacy = os.path.abspath(os.path.join(
+        nemu_folder, './shell/sdk/external_renderer_ipc.dll'))
+
+    versions = {'12.0': dll_12, '15.0': dll_15}
+    if version in versions:
+        order = [versions[version]]
+        order += [path for ver, path in versions.items() if ver != version]
+        order.append(legacy)
+    else:
+        # 未知版本：保持原有顺序，旧版 shell 优先
+        order = [legacy, dll_12, dll_15]
+
+    result = []
+    for path in order:
+        if path not in result:
+            result.append(path)
+    return result
+
+
 class NemuIpcImpl:
-    def __init__(self, nemu_folder: str, instance_id: int, display_id: int = 0):
+    def __init__(self, nemu_folder: str, instance_id: int, display_id: int = 0,
+                 version: str | None = None):
         """
         Args:
-            nemu_folder: Installation path of MuMu12, e.g. E:/ProgramFiles/MuMuPlayer-12.0
+            nemu_folder: Installation path of MuMu, e.g. E:/ProgramFiles/MuMuPlayer-12.0
             instance_id: Emulator instance ID, starting from 0
             display_id: Always 0 if keep app alive was disabled
+            version: MuMu series, ``12.0`` or ``15.0``; used to pick the matching IPC dll
         """
         self.nemu_folder: str = nemu_folder
         self.instance_id: int = instance_id
         self.display_id: int = display_id
+        self.version: str | None = version
 
-        list_dll = [
-            # MuMuPlayer12
-            os.path.abspath(os.path.join(nemu_folder, './shell/sdk/external_renderer_ipc.dll')),
-            # MuMuPlayer12 5.0
-            os.path.abspath(os.path.join(nemu_folder, './nx_device/12.0/shell/sdk/external_renderer_ipc.dll')),
-            # MuMuPlayer15
-            os.path.abspath(os.path.join(nemu_folder, './nx_device/15.0/shell/sdk/external_renderer_ipc.dll')),
-        ]
+        list_dll = nemu_ipc_dll_candidates(nemu_folder, version)
         self.lib = None
         for ipc_dll in list_dll:
             if not os.path.exists(ipc_dll):
@@ -232,13 +259,14 @@ class NemuIpcImpl:
         if self.lib is None:
             # not found
             raise NemuIpcIncompatible(
-                f'NemuIpc requires MuMu12 version >= 3.8.13, please check your version. '
+                f'NemuIpc requires MuMu 12/15, please check your version. '
                 f'None of the following path exists: {list_dll}')
         # success
         logger.info(
             f'NemuIpcImpl init, '
             f'nemu_folder={nemu_folder}, '
             f'ipc_dll={ipc_dll}, '
+            f'version={version}, '
             f'instance_id={instance_id}, '
             f'display_id={display_id}'
         )
@@ -385,14 +413,21 @@ class NemuIpcImpl:
 
     def convert_xy(self, x, y):
         """
-        Convert classic ADB coordinates to Nemu's
+        Convert classic ADB coordinates to Nemu's renderer coordinates.
+
+        The MuMu renderer applies its own rotation internally
+        (``screen_x = height - y_in``, ``screen_y = x_in``), so this must
+        pass the inverse rotation. MuMu 12.0 and 15.0 both behave this way;
+        applying the old forward rotation here double-converts and makes
+        touches land at ``(height - y, x)`` instead of ``(x, y)``.
+
         `self.height` must be updated before calling this method
 
         Returns:
             int, int
         """
         x, y = int(x), int(y)
-        x, y = self.height - y, x
+        x, y = y, self.height - x
         return x, y
 
     @retry
@@ -452,6 +487,20 @@ def serial_to_id(serial: str):
 
 
 class NemuIpc():
+    def _mumu_series(self) -> str | None:
+        """从模拟器实例名/路径判断 MuMu 版本（12.0 / 15.0）。"""
+        instance = getattr(self, 'emulator_instance', None)
+        if instance is None:
+            return None
+        name = str(getattr(instance, 'name', '') or '')
+        match = re.search(r'MuMuPlayer(?:Global)?-(\d+\.\d+)-', name)
+        if match:
+            return match.group(1)
+        path = str(getattr(instance, 'path', '') or '')
+        if 'MuMuNxMain' in path or 'nx_main' in path.lower():
+            return '15.0'
+        return None
+
     @cached_property
     def nemu_ipc(self) -> NemuIpcImpl:
         """
@@ -466,7 +515,8 @@ class NemuIpc():
                     return NemuIpcImpl(
                         nemu_folder=folder,
                         instance_id=index,
-                        display_id=0
+                        display_id=0,
+                        version=self._mumu_series(),
                     ).__enter__()
                 except (NemuIpcIncompatible, NemuIpcError) as e:
                     logger.error(e)
@@ -482,7 +532,8 @@ class NemuIpc():
             return NemuIpcImpl(
                 nemu_folder=self.emulator_instance.emulator.abspath('../'),
                 instance_id=self.emulator_instance.MuMuPlayer12_id,
-                display_id=0
+                display_id=0,
+                version=self._mumu_series(),
             ).__enter__()
         except (NemuIpcIncompatible, NemuIpcError) as e:
             logger.error(e)

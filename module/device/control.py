@@ -35,6 +35,7 @@ class Control(Minitouch, Adb, Scrcpy, Window):
             'ADB': self.click_adb,
             'uiautomator2': self.click_uiautomator2,
             'minitouch': self.click_minitouch,
+            'nemu_ipc': self.click_nemu_ipc,
             # 'Hermit': self.click_hermit,
             # 'MaaTouch': self.click_maatouch,
         }
@@ -48,7 +49,8 @@ class Control(Minitouch, Adb, Scrcpy, Window):
             'ADB': self.long_click_adb,
             'uiautomator2': self.long_click_uiautomator2,
             'minitouch': self.long_click_minitouch,
-            'scrcpy': self.long_click_scrcpy
+            'scrcpy': self.long_click_scrcpy,
+            'nemu_ipc': self.long_click_nemu_ipc,
             # 'Hermit': self.click_hermit,
             # 'MaaTouch': self.click_maatouch,
         }
@@ -128,6 +130,8 @@ class Control(Minitouch, Adb, Scrcpy, Window):
         swipe_log = None
         if method == 'minitouch':
             swipe_log = 'Swipe %s -> %s' % (point2str(*p1), point2str(*p2))
+        elif method == 'nemu_ipc':
+            swipe_log = 'Swipe %s -> %s' % (point2str(*p1), point2str(*p2))
         elif method == 'window_message':
             swipe_log = 'Swipe %s -> %s' % (point2str(*p1), point2str(*p2))
         elif method == 'uiautomator2':
@@ -159,6 +163,8 @@ class Control(Minitouch, Adb, Scrcpy, Window):
         start = time.perf_counter()
         if method == 'minitouch':
             self.swipe_minitouch(p1, p2)
+        elif method == 'nemu_ipc':
+            self.swipe_nemu_ipc(p1, p2)
         elif method == 'window_message':
             self.swipe_window_message(p1, p2)
         elif method == 'uiautomator2':
@@ -218,10 +224,12 @@ class Control(Minitouch, Adb, Scrcpy, Window):
         self.handle_control_check(name)
         p1, p2 = ensure_int(p1, p2)
         drag_log = 'Drag %s -> %s' % (point2str(*p1), point2str(*p2))
-        method = self.config.script.emulator.control_method
+        method = self.config.script.device.control_method
         start = time.perf_counter()
         if method == 'minitouch':
             self.drag_minitouch(p1, p2, point_random=point_random)
+        elif method == 'nemu_ipc':
+            self.drag_nemu_ipc(p1, p2, point_random=point_random)
         elif method == 'uiautomator2':
             self.drag_uiautomator2(
                 p1, p2, segments=segments, shake=shake, point_random=point_random, shake_random=shake_random,

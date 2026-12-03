@@ -38,6 +38,8 @@ class ControlMethod(str, Enum):
     UIAUTOMATOR2 = 'uiautomator2'
     MINITOUCH = 'minitouch'
     WINDOW_MESSAGE = 'window_message'
+    # MuMu 12/15 专用：通过 external_renderer_ipc.dll 直接注入触摸，免 ADB
+    NEMU_IPC = 'nemu_ipc'
 
 
 class EmulatorInfoType(str, Enum):
