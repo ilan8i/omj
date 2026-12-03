@@ -4,7 +4,6 @@ import time
 
 import numpy as np
 
-import module.device.method.scrcpy.const as scrcpy_const
 from module.base.utils import (
     ensure_int,
     ensure_time,
@@ -53,18 +52,8 @@ def press_and_drag(
             swipe_duration=swipe_duration,
             release_duration=release_duration,
         )
-    elif method == 'uiautomator2':
-        _press_and_drag_uiautomator2(
-            device,
-            p1,
-            p2,
-            hold_duration=hold_duration,
-            point_random=point_random,
-            swipe_duration=swipe_duration,
-            release_duration=release_duration,
-        )
-    elif method == 'scrcpy':
-        _press_and_drag_scrcpy(
+    elif method == 'nemu_ipc':
+        _press_and_drag_nemu_ipc(
             device,
             p1,
             p2,
@@ -157,48 +146,17 @@ def _press_and_drag_minitouch(device, p1, p2, hold_duration, point_random,
         builder.clear()
 
 
-def _press_and_drag_uiautomator2(device, p1, p2, hold_duration, point_random,
-                                swipe_duration, release_duration):
+def _press_and_drag_nemu_ipc(device, p1, p2, hold_duration, point_random,
+                             swipe_duration, release_duration):
     p1, p2 = _randomized_points(p1, p2, point_random)
     steps = _motion_steps(p1, p2, swipe_duration)
-    last = p1
-    completed = False
+    ipc = device.nemu_ipc
     try:
-        # Use individual touch events: _drag_along retries the whole gesture
-        # on transport errors, before the game result has been checked.
-        device.u2.touch.down(*p1)
+        ipc.down(*p1)
         device.sleep(hold_duration)
         for point, wait in steps:
-            last = point
-            device.u2.touch.move(*point)
+            ipc.down(*point)
             device.sleep(wait)
         device.sleep(release_duration)
-        device.u2.touch.up(*p2)
-        completed = True
     finally:
-        if not completed:
-            _best_effort_release(lambda: device.u2.touch.up(*last))
-
-
-def _press_and_drag_scrcpy(device, p1, p2, hold_duration, point_random,
-                          swipe_duration, release_duration):
-    device.scrcpy_ensure_running()
-    with device._scrcpy_control_socket_lock:
-        p1, p2 = _randomized_points(p1, p2, point_random)
-        steps = _motion_steps(p1, p2, swipe_duration)
-        last = p1
-        completed = False
-        try:
-            device._scrcpy_control.touch(*p1, scrcpy_const.ACTION_DOWN)
-            device.sleep(hold_duration)
-            for point, wait in steps:
-                last = point
-                device._scrcpy_control.touch(*point, scrcpy_const.ACTION_MOVE)
-                device.sleep(wait)
-            device.sleep(release_duration)
-            device._scrcpy_control.touch(*p2, scrcpy_const.ACTION_UP)
-            completed = True
-        finally:
-            if not completed:
-                _best_effort_release(lambda: device._scrcpy_control.touch(*last, scrcpy_const.ACTION_UP))
-    device.sleep(0.05)
+        _best_effort_release(ipc.up)

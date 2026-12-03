@@ -3,7 +3,7 @@
 # github https://github.com/runhey
 from enum import Enum
 from typing import Union
-from pydantic import BaseModel, ValidationError, Field
+from pydantic import BaseModel, ValidationError, Field, field_validator
 
 from module.logger import logger
 
@@ -22,20 +22,13 @@ class PackageName(str, Enum):
 
 
 class ScreenshotMethod(str, Enum):
-    AUTO = 'auto'
     ADB = 'ADB'
-    ADB_NC = 'ADB_nc'
-    UIAUTOMATOR2 = 'uiautomator2'
-    DROIDCAST = 'DroidCast'
-    DROIDCAST_RAW = 'DroidCast_raw'
-    SCRCPY = 'scrcpy'
     WINDOW_BACKGROUND = 'window_background'
     NEMU_IPC = 'nemu_ipc'
 
 
 class ControlMethod(str, Enum):
     ADB = 'adb'
-    UIAUTOMATOR2 = 'uiautomator2'
     MINITOUCH = 'minitouch'
     WINDOW_MESSAGE = 'window_message'
     # MuMu 12/15 专用：通过 external_renderer_ipc.dll 直接注入触摸，免 ADB
@@ -64,8 +57,8 @@ class Device(BaseModel):
     serial: str = Field(default="auto", description='serial_help')
     handle: str = Field(default='', description='handle_help')
     package_name: PackageName = Field(title='Package Name', default=PackageName.AUTO, description='package_name_help')
-    screenshot_method: ScreenshotMethod = Field(default=ScreenshotMethod.AUTO, description='screenshot_method_help')
-    control_method: ControlMethod = Field(default=ControlMethod.MINITOUCH, description='control_method_help')
+    screenshot_method: ScreenshotMethod = Field(default=ScreenshotMethod.NEMU_IPC, description='screenshot_method_help')
+    control_method: ControlMethod = Field(default=ControlMethod.NEMU_IPC, description='control_method_help')
     adb_restart: bool = Field(default=False, description='adb_restart_help')
     emulatorinfo_type: EmulatorInfoType = Field(default=EmulatorInfoType.AUTO, description='emulatorinfo_type_help')
     emulatorinfo_name: str = Field(default='', description='emulatorinfo_name_help')
@@ -75,6 +68,23 @@ class Device(BaseModel):
     emulator_window_minimize: bool = Field(default=False, description='模拟器静默启动并最小化')
     # 启动时纯后台运行模拟器，不显示窗口和任务栏
     run_background_only: bool = Field(default=False, description='模拟器无UI后台运行，关掉后重启脚本会重新显示（无需重启OMJ）')
+
+    @field_validator('screenshot_method', mode='before')
+    @classmethod
+    def _migrate_screenshot_method(cls, value):
+        legacy = {'auto', 'ADB_nc', 'uiautomator2', 'DroidCast', 'DroidCast_raw', 'scrcpy'}
+        if isinstance(value, str) and value in legacy:
+            logger.warning(f'Screenshot method "{value}" is no longer supported, fallback to ADB')
+            return ScreenshotMethod.ADB.value
+        return value
+
+    @field_validator('control_method', mode='before')
+    @classmethod
+    def _migrate_control_method(cls, value):
+        if isinstance(value, str) and value == 'uiautomator2':
+            logger.warning('Control method "uiautomator2" is no longer supported, fallback to minitouch')
+            return ControlMethod.MINITOUCH.value
+        return value
 
 
 if __name__ == '__main__':

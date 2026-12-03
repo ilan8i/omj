@@ -9,7 +9,7 @@ from module.logger import logger
 
 class AppControl(Adb, Uiautomator2):
     hierarchy: etree._Element
-    _app_u2_family = ['uiautomator2', 'minitouch', 'scrcpy']
+    _app_u2_family = ['minitouch']
 
     def app_is_alive(self, package_name=None) -> bool:
         """

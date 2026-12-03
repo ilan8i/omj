@@ -9,13 +9,12 @@ from module.device.env import IS_WINDOWS
 # from module.device.method.maatouch import MaaTouch
 from module.device.method.minitouch import Minitouch
 from module.device.method.adb import Adb
-from module.device.method.scrcpy import Scrcpy
 from module.device.method.windows import Window
 from module.device.press_and_drag import press_and_drag as _press_and_drag
 from module.logger import logger
 
 
-class Control(Minitouch, Adb, Scrcpy, Window):
+class Control(Minitouch, Adb, Window):
     def handle_control_check(self, button):
         # Will be overridden in Device
         pass
@@ -33,7 +32,6 @@ class Control(Minitouch, Adb, Scrcpy, Window):
     def click_methods(self):
         methods = {
             'ADB': self.click_adb,
-            'uiautomator2': self.click_uiautomator2,
             'minitouch': self.click_minitouch,
             'nemu_ipc': self.click_nemu_ipc,
             # 'Hermit': self.click_hermit,
@@ -47,9 +45,7 @@ class Control(Minitouch, Adb, Scrcpy, Window):
     def long_click_methods(self):
         methods = {
             'ADB': self.long_click_adb,
-            'uiautomator2': self.long_click_uiautomator2,
             'minitouch': self.long_click_minitouch,
-            'scrcpy': self.long_click_scrcpy,
             'nemu_ipc': self.long_click_nemu_ipc,
             # 'Hermit': self.click_hermit,
             # 'MaaTouch': self.click_maatouch,
@@ -134,10 +130,6 @@ class Control(Minitouch, Adb, Scrcpy, Window):
             swipe_log = 'Swipe %s -> %s' % (point2str(*p1), point2str(*p2))
         elif method == 'window_message':
             swipe_log = 'Swipe %s -> %s' % (point2str(*p1), point2str(*p2))
-        elif method == 'uiautomator2':
-            swipe_log = 'Swipe %s -> %s, %s' % (point2str(*p1), point2str(*p2), duration)
-        elif method == 'scrcpy':
-            swipe_log = 'Swipe %s -> %s' % (point2str(*p1), point2str(*p2))
         # elif method == 'MaaTouch':
         #     logger.info('Swipe %s -> %s' % (point2str(*p1), point2str(*p2)))
         else:
@@ -167,10 +159,6 @@ class Control(Minitouch, Adb, Scrcpy, Window):
             self.swipe_nemu_ipc(p1, p2)
         elif method == 'window_message':
             self.swipe_window_message(p1, p2)
-        elif method == 'uiautomator2':
-            self.swipe_uiautomator2(p1, p2, duration=duration)
-        elif method == 'scrcpy':
-            self.swipe_scrcpy(p1, p2)
         # elif method == 'MaaTouch':
         #     self.swipe_maatouch(p1, p2)
         else:
@@ -211,7 +199,7 @@ class Control(Minitouch, Adb, Scrcpy, Window):
         """先按住再连续拖动；保留快速/重试时序，业务结果由任务确认。
 
         hold_duration 和 swipe_duration 的单位为秒；retry 使用较慢的默认时序，
-        不会自动重放手势。minitouch、uiautomator2、scrcpy 支持完整触摸事件，
+        不会自动重放手势。minitouch 支持完整触摸事件，
         其他通道沿用 ADB swipe 兜底。
         """
         return _press_and_drag(
@@ -230,12 +218,6 @@ class Control(Minitouch, Adb, Scrcpy, Window):
             self.drag_minitouch(p1, p2, point_random=point_random)
         elif method == 'nemu_ipc':
             self.drag_nemu_ipc(p1, p2, point_random=point_random)
-        elif method == 'uiautomator2':
-            self.drag_uiautomator2(
-                p1, p2, segments=segments, shake=shake, point_random=point_random, shake_random=shake_random,
-                swipe_duration=swipe_duration, shake_duration=shake_duration)
-        elif method == 'scrcpy':
-            self.drag_scrcpy(p1, p2, point_random=point_random)
         # elif method == 'MaaTouch':
         #     self.drag_maatouch(p1, p2, point_random=point_random)
         else:

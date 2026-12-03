@@ -1,6 +1,4 @@
 import typing as t
-import numpy as np
-import cv2
 from dataclasses import dataclass
 from functools import wraps
 from json.decoder import JSONDecodeError
@@ -10,7 +8,6 @@ import uiautomator2 as u2
 from adbutils.errors import AdbError
 from lxml import etree
 
-from module.base.utils import point2str, random_rectangle_point, random_line_segments
 from module.device.connection import Connection
 from module.device.method.utils import (RETRY_TRIES, retry_sleep, handle_adb_error,
                                         ImageTruncated, PackageNotInstalled, possible_reasons)
@@ -113,105 +110,6 @@ class ShellBackgroundResponse:
 
 
 class Uiautomator2(Connection):
-    @retry
-    def screenshot_uiautomator2(self):
-        image = self.u2.screenshot(format='raw')
-        image = np.frombuffer(image, np.uint8)
-        if image is None:
-            raise ImageTruncated('Empty image after reading from buffer')
-
-        image = cv2.imdecode(image, cv2.IMREAD_COLOR)
-        if image is None:
-            raise ImageTruncated('Empty image after cv2.imdecode')
-
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        if image is None:
-            raise ImageTruncated('Empty image after cv2.cvtColor')
-
-        return image
-
-    @retry
-    def click_uiautomator2(self, x, y):
-        self.u2.click(x, y)
-
-    @retry
-    def long_click_uiautomator2(self, x, y, duration=(1, 1.2)):
-        self.u2.long_click(x, y, duration=duration)
-
-    @retry
-    def swipe_uiautomator2(self, p1, p2, duration=0.1):
-        self.u2.swipe(*p1, *p2, duration=duration)
-
-    @retry
-    def _drag_along(self, path):
-        """Swipe following path.
-
-        Args:
-            path (list): (x, y, sleep)
-
-        Examples:
-            al.drag_along([
-                (403, 421, 0.2),
-                (821, 326, 0.1),
-                (821, 326-10, 0.1),
-                (821, 326+10, 0.1),
-                (821, 326, 0),
-            ])
-            Equals to:
-            al.device.touch.down(403, 421)
-            time.sleep(0.2)
-            al.device.touch.move(821, 326)
-            time.sleep(0.1)
-            al.device.touch.move(821, 326-10)
-            time.sleep(0.1)
-            al.device.touch.move(821, 326+10)
-            time.sleep(0.1)
-            al.device.touch.up(821, 326)
-        """
-        length = len(path)
-        for index, data in enumerate(path):
-            x, y, second = data
-            if index == 0:
-                self.u2.touch.down(x, y)
-                logger.info(point2str(x, y) + ' down')
-            elif index - length == -1:
-                self.u2.touch.up(x, y)
-                logger.info(point2str(x, y) + ' up')
-            else:
-                self.u2.touch.move(x, y)
-                logger.info(point2str(x, y) + ' move')
-            self.sleep(second)
-
-    def drag_uiautomator2(self, p1, p2, segments=1, shake=(0, 15), point_random=(-10, -10, 10, 10),
-                          shake_random=(-5, -5, 5, 5), swipe_duration=0.25, shake_duration=0.1):
-        """Drag and shake, like:
-                     /\
-        +-----------+  +  +
-                        \/
-        A simple swipe or drag don't work well, because it only has two points.
-        Add some way point to make it more like swipe.
-
-        Args:
-            p1 (tuple): Start point, (x, y).
-            p2 (tuple): End point, (x, y).
-            segments (int):
-            shake (tuple): Shake after arrive end point.
-            point_random: Add random to start point and end point.
-            shake_random: Add random to shake array.
-            swipe_duration: Duration between way points.
-            shake_duration: Duration between shake points.
-        """
-        p1 = np.array(p1) - random_rectangle_point(point_random)
-        p2 = np.array(p2) - random_rectangle_point(point_random)
-        path = [(x, y, swipe_duration) for x, y in random_line_segments(p1, p2, n=segments, random_range=point_random)]
-        path += [
-            (*p2 + shake + random_rectangle_point(shake_random), shake_duration),
-            (*p2 - shake - random_rectangle_point(shake_random), shake_duration),
-            (*p2, shake_duration)
-        ]
-        path = [(int(x), int(y), d) for x, y, d in path]
-        self._drag_along(path)
-
     @retry
     def app_current_uiautomator2(self):
         """
@@ -326,8 +224,3 @@ class Uiautomator2(Connection):
             description=resp.get('description', '')
         )
         return resp
-
-if __name__ == '__main__':
-    ui2 = Uiautomator2(config='omj1')
-    cv2.imshow("iiii", ui2.screenshot_uiautomator2())
-    cv2.waitKey(0)

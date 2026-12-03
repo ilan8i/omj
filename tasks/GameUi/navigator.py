@@ -765,16 +765,10 @@ class GameUi(ChessBattleNavigationMixin, BaseTask, GameUiAssets):
                 raise GameNotRunningError("Game not running")
 
         @run_once
-        def minicap_check():
-            if self.config.script.device.control_method == "uiautomator2":
-                self.device.uninstall_minicap()
-
-        @run_once
         def rotation_check():
             self.device.get_orientation()
 
         app_check()
-        minicap_check()
         rotation_check()
         return False
 

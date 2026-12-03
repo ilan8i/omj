@@ -14,15 +14,13 @@ from module.base.utils import get_color, image_size, limit_in, save_image
 from module.device.env import IS_WINDOWS
 from module.device.method.adb import Adb
 from module.device.method.windows import Window
-from module.device.method.droidcast import DroidCast
-from module.device.method.scrcpy import Scrcpy
 from module.device.method.nemu_ipc import NemuIpc
 from module.exception import RequestHumanTakeover, ScriptError
 from module.image.rpc import get_image_client
 from module.logger import logger
 
 
-class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
+class Screenshot(Adb, Window, NemuIpc):
     _screen_size_checked = False
     _screen_black_checked = False
     _minicap_uninstalled = False
@@ -43,13 +41,6 @@ class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
     def screenshot_methods(self):
         methods = {
             'ADB': self.screenshot_adb,
-            'ADB_nc': self.screenshot_adb_nc,
-            'uiautomator2': self.screenshot_uiautomator2,
-            # 'aScreenCap': self.screenshot_ascreencap,
-            # 'aScreenCap_nc': self.screenshot_ascreencap_nc,
-            'DroidCast': self.screenshot_droidcast,
-            'DroidCast_raw': self.screenshot_droidcast_raw,
-            'scrcpy': self.screenshot_scrcpy,
         }
         if IS_WINDOWS:
             methods.update({
@@ -188,12 +179,6 @@ class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
         else:
             logger.warning(f'Unknown screenshot interval: {interval}')
             raise ScriptError(f'Unknown screenshot interval: {interval}')
-        # Screenshot interval in scrcpy is meaningless,
-        # video stream is received continuously no matter you use it or not.
-        # if self.config.script.device.screenshot_method == 'scrcpy':
-        if self.config.script.device.screenshot_method == 'scrcpy':
-            interval = 0.1
-
         if interval != self._screenshot_interval.limit:
             logger.info(f'Screenshot interval set to {interval}s')
             self._screenshot_interval.limit = interval
@@ -260,23 +245,11 @@ class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
             #     logger.warning('Game not running on display 0, will be restarted')
             #     self.app_stop_uiautomator2()
             #     return False
-            if self.config.script.device.screenshot_method == 'uiautomator2':
-                logger.warning(f'Received pure black screenshots from emulator, color: {color}')
-                logger.warning('Uninstall minicap and retry')
-                self.uninstall_minicap()
-                self._screen_black_checked = False
-                return False
-            else:
-                logger.warning(f'Received pure black screenshots from emulator, color: {color}')
-                logger.warning(f'Screenshot method {self.config.script.device.screenshot_method}'
-                               f'may not work on emulator `{self.serial}`, or the emulator is not fully started')
-                if self.is_mumu_family:
-                    if self.config.script.device.screenshot_method == 'DroidCast':
-                        self.droidcast_stop()
-                    else:
-                        logger.warning('If you are using MuMu X, please upgrade to version >= 12.1.5.0')
-                self._screen_black_checked = False
-                return False
+            logger.warning(f'Received pure black screenshots from emulator, color: {color}')
+            logger.warning(f'Screenshot method {self.config.script.device.screenshot_method}'
+                           f'may not work on emulator `{self.serial}`, or the emulator is not fully started')
+            self._screen_black_checked = False
+            return False
         else:
             self._screen_black_checked = True
             return True

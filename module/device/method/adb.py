@@ -168,14 +168,6 @@ class Adb(Connection):
         return load_screencap(data)
 
     @retry
-    def screenshot_adb_nc(self):
-        data = self.adb_shell_nc(['screencap'])
-        if len(data) < 500:
-            logger.warning(f'Unexpected screenshot: {data}')
-
-        return load_screencap(data)
-
-    @retry
     def click_adb(self, x, y):
         start = time.time()
         self.adb_shell(['input', 'tap', x, y])
@@ -374,5 +366,5 @@ class Adb(Connection):
 if __name__ == "__main__":
     adb = Adb(config='omj1')
     # logger.info(adb.app_start_adb())
-    cv2.imshow("iiii", adb.screenshot_adb_nc())
+    cv2.imshow("iiii", adb.screenshot_adb())
     cv2.waitKey(0)

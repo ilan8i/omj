@@ -87,18 +87,15 @@ class ConnectionAttr:
             raise RequestHumanTakeover
         if self.is_wsa:
             self.serial = '127.0.0.1:58526'
-            if self.config.script.device.screenshot_method != 'uiautomator2' \
-                    or self.config.script.device.control_method != 'uiautomator2':
-                with self.config.multi_set():
-                    self.config.script.device.screenshot_method = 'uiautomator2'
-                    self.config.script.device.control_method = 'uiautomator2'
+            logger.warning('WSA 依赖已移除的 uiautomator2，当前版本不再支持 WSA')
+            raise RequestHumanTakeover
         if self.is_over_http:
-            if self.config.script.device.screenshot_method not in ["ADB", "uiautomator2", "aScreenCap"] \
-                    or self.config.script.device.control_method not in ["ADB", "uiautomator2", "minitouch"]:
+            if self.config.script.device.screenshot_method not in ["ADB"] \
+                    or self.config.script.device.control_method not in ["ADB", "minitouch"]:
                 logger.warning(
                     f'When connecting to a device over http: {self.serial} '
-                    f'ScreenshotMethod can only use ["ADB", "uiautomator2", "aScreenCap"], '
-                    f'ControlMethod can only use ["ADB", "uiautomator2", "minitouch"]'
+                    f'ScreenshotMethod can only use ["ADB"], '
+                    f'ControlMethod can only use ["ADB", "minitouch"]'
                 )
                 raise RequestHumanTakeover
 

@@ -59,10 +59,6 @@ class Device(Platform, Screenshot, Control, AppControl):
         self._image_batch_cache_frame_id: str | None = None
         self._image_batch_cache: dict[int, dict] = {}
 
-        # Auto-select the fastest screenshot method
-        if self.config.script.device.screenshot_method == 'auto':
-            self.run_simple_screenshot_benchmark()
-
     def reset_image_batch_cache(self, frame_id: str | None = None) -> None:
         self._image_batch_cache_frame_id = frame_id
         self._image_batch_cache = {}
@@ -86,22 +82,6 @@ class Device(Platform, Screenshot, Control, AppControl):
             self.reset_image_batch_cache(active_frame_id)
         for target, result in zip(targets, results):
             self._image_batch_cache[id(target)] = dict(result)
-
-    def run_simple_screenshot_benchmark(self):
-        """
-        Perform a screenshot method benchmark, test 3 times on each method.
-        The fastest one will be set into config.
-        """
-        logger.info('run_simple_screenshot_benchmark')
-        # Check resolution first
-        # self.resolution_check_uiautomator2()
-        # Perform benchmark
-        from module.daemon.benchmark import Benchmark
-        bench = Benchmark(config=self.config, device=self)
-        method = bench.run_simple_screenshot_benchmark()
-        # Set
-        self.config.script.device.screenshot_method = method
-        self.config.save()
 
     def handle_night_commission(self, daily_trigger='21:00', threshold=30):
         """
@@ -144,11 +124,6 @@ class Device(Platform, Screenshot, Control, AppControl):
         return self.image
 
     def release_during_wait(self):
-        # Scrcpy server is still sending video stream,
-        # stop it during wait
-        # self.config.script.device.screenshot_method = 'scrcpy'
-        if self.config.script.device.screenshot_method == 'scrcpy':
-            self._scrcpy_server_stop()
         if self.config.Emulator_ScreenshotMethod == 'nemu_ipc':
             self.nemu_ipc_release()
 

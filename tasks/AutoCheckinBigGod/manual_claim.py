@@ -50,7 +50,7 @@ class ManualClaimMixin(PortraitUIMixin):
 
     def _run_manual_claim(self):
         """纯UI手动领取：启动app→圈子→福利中心→逐个点领取→滑动到底。
-        竖屏720x1280原生操作。截图走配置方法(nemu_ipc/adb/droidcast/scrcpy均返回原生
+        竖屏720x1280原生操作。截图走配置方法(nemu_ipc/adb/window_background均返回原生
         竖屏)，点击/滑动走 adb input(绕开 minitouch/nemu_ipc 写死的1280x720横屏缩放)，
         从而与具体截图/控制方法无关。"""
 

@@ -170,31 +170,8 @@ class Benchmark(DaemonBase):
         return fastest_screenshot, fastest_click
 
     def get_test_methods(self) -> t.Tuple[t.Tuple[str], t.Tuple[str]]:
-        device = self.config.Benchmark_DeviceType
-        # device == 'emulator'
-        screenshot = ['ADB', 'ADB_nc', 'uiautomator2', 'DroidCast_raw', 'DroidCast', 'window_background']
-        click = ['ADB', 'uiautomator2', 'minitouch', 'window_message']
-
-        def remove(*args):
-            return [l for l in screenshot if l not in args]
-
-        # No ascreencap on Android > 9
-        if device in ['emulator_android_12', 'android_phone_12']:
-            screenshot = remove('aScreenCap', 'aScreenCap_nc')
-        # No nc loopback
-        if device in ['plone_cloud_with_adb']:
-            screenshot = remove('ADB_nc', 'aScreenCap_nc')
-        # VMOS
-        if device == 'android_phone_vmos':
-            screenshot = ['ADB', 'aScreenCap', 'DroidCast', 'DroidCast_raw']
-            click = ['ADB', 'Hermit', 'MaaTouch']
-
-        # scene = self.config.Benchmark_TestScene
-        # if 'screenshot' not in scene:
-        #     screenshot = []
-        # if 'click' not in scene:
-        #     click = []
-
+        screenshot = ['ADB', 'window_background', 'nemu_ipc']
+        click = ['ADB', 'minitouch', 'window_message', 'nemu_ipc']
         return tuple(screenshot), tuple(click)
 
     def run(self):
@@ -216,19 +193,9 @@ class Benchmark(DaemonBase):
         Returns:
             str: The fastest screenshot method on current device.
         """
-        screenshot = ['ADB', 'ADB_nc', 'uiautomator2', 'DroidCast_raw', 'DroidCast', 'window_background', 'nemu_ipc']
-
-        def remove(*args):
-            return [l for l in screenshot if l not in args]
-
-        sdk = self.device.sdk_ver
-        logger.info(f'sdk_ver: {sdk}')
-        if not (21 <= sdk <= 28):
-            screenshot = remove('aScreenCap', 'aScreenCap_nc')
-        if self.device.is_chinac_phone_cloud:
-            screenshot = remove('ADB_nc', 'aScreenCap_nc')
+        screenshot = ['ADB', 'window_background', 'nemu_ipc']
         if self.config.script.device.handle == '':
-            screenshot = remove('window_background')
+            screenshot.remove('window_background')
         screenshot = tuple(screenshot)
 
         self.TEST_TOTAL = 3
