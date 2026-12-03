@@ -64,11 +64,11 @@ class Device(BaseModel):
                     'ADB：通用，兼容所有模拟器/真机\n'
                     'window_background：Windows 窗口截图，速度快，但模拟器不能最小化')
     control_method: ControlMethod = Field(
-        default=ControlMethod.NEMU_IPC,
-        description='触控方案，默认 nemu_ipc：\n'
-                    'nemu_ipc：MuMu 12/15 专用，通过 IPC 直接注入触摸\n'
+        default=ControlMethod.MINITOUCH,
+        description='触控方案，默认 minitouch：\n'
                     'minitouch：通用推荐，支持多点触控\n'
                     'ADB：兼容性最好但最慢\n'
+                    'nemu_ipc：实验性，MuMu 12/15 的 IPC 注入在游戏内可能不响应当前点击\n'
                     'window_message：Windows 窗口消息，偶尔失效')
     adb_restart: bool = Field(default=False, description='adb_restart_help')
     emulatorinfo_type: EmulatorInfoType = Field(default=EmulatorInfoType.AUTO, description='emulatorinfo_type_help')

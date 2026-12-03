@@ -7,7 +7,7 @@
       "handle": "",
       "package_name": "auto",
       "screenshot_method": "nemu_ipc",
-      "control_method": "nemu_ipc",
+      "control_method": "minitouch",
       "adb_restart": false,
       "emulatorinfo_type": "auto",
       "emulatorinfo_name": "",
