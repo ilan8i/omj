@@ -439,16 +439,8 @@ pause
 
 Clear-DownloadCache
 
-$modelsDir = Join-Path $installDir 'models'
-$env:PADDLE_PDX_CACHE_HOME = $modelsDir
-$env:HF_HOME = Join-Path $modelsDir 'huggingface'
-$env:MODELSCOPE_CACHE = Join-Path $modelsDir 'modelscope'
-
-Info '启动 OMJ 服务...'
-Start-Process -FilePath $py -ArgumentList 'server.py' -WorkingDirectory $installDir
-Start-Sleep -Seconds 6
-Start-Process "http://127.0.0.1:$Port"
-
+# 安装到此为止：只准备仓库与运行环境，不启动 OMJ 服务。
+# 服务启动统一交给 OmjHelper（OASX）的部署流程。
 Info '安装完成。'
 Info "安装目录：$installDir"
-Info '已内置 Python 3.10，无需系统安装 Python。以后双击 start-omj.bat 启动。'
+Info '已内置 Python 3.10，无需系统安装 Python。请启动 OmjHelper 完成部署并启动服务。'
