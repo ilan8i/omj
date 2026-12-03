@@ -57,8 +57,19 @@ class Device(BaseModel):
     serial: str = Field(default="auto", description='serial_help')
     handle: str = Field(default='', description='handle_help')
     package_name: PackageName = Field(title='Package Name', default=PackageName.AUTO, description='package_name_help')
-    screenshot_method: ScreenshotMethod = Field(default=ScreenshotMethod.NEMU_IPC, description='screenshot_method_help')
-    control_method: ControlMethod = Field(default=ControlMethod.NEMU_IPC, description='control_method_help')
+    screenshot_method: ScreenshotMethod = Field(
+        default=ScreenshotMethod.NEMU_IPC,
+        description='截图方案，默认 nemu_ipc：\n'
+                    'nemu_ipc：MuMu 12/15 专用，通过 external_renderer_ipc.dll 直接截图，最快\n'
+                    'ADB：通用，兼容所有模拟器/真机\n'
+                    'window_background：Windows 窗口截图，速度快，但模拟器不能最小化')
+    control_method: ControlMethod = Field(
+        default=ControlMethod.NEMU_IPC,
+        description='触控方案，默认 nemu_ipc：\n'
+                    'nemu_ipc：MuMu 12/15 专用，通过 IPC 直接注入触摸\n'
+                    'minitouch：通用推荐，支持多点触控\n'
+                    'ADB：兼容性最好但最慢\n'
+                    'window_message：Windows 窗口消息，偶尔失效')
     adb_restart: bool = Field(default=False, description='adb_restart_help')
     emulatorinfo_type: EmulatorInfoType = Field(default=EmulatorInfoType.AUTO, description='emulatorinfo_type_help')
     emulatorinfo_name: str = Field(default='', description='emulatorinfo_name_help')
