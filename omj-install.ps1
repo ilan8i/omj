@@ -263,14 +263,6 @@ trap {
     exit 1
 }
 
-# helper 目录本身也是安装目录：仓库更新会覆盖同名文件，
-# 先把当前安装器备份到缓存，更新后再用备份恢复，避免下一次运行退回旧版安装器。
-$selfBackup = $null
-if ($installDir -eq $PSScriptRoot) {
-    $selfBackup = Join-Path $downloadDir 'omj-install.ps1.current'
-    Copy-Item $PSCommandPath $selfBackup -Force
-}
-
 $repoReady = $false
 $gitForClone = Get-GitForClone
 $existingGit = Join-Path $installDir '.git'
@@ -304,6 +296,10 @@ if (-not $repoReady -and $gitForClone) {
             # 保留已有 .git，避免覆盖开发仓库历史
             $copyItems = $copyItems | Where-Object { $_.Name -ne '.git' }
         }
+        if ($installDir -eq $PSScriptRoot) {
+            # 不能覆盖正在运行的 bat/ps1，否则 cmd 会在下载过程中闪退。
+            $copyItems = $copyItems | Where-Object { $_.Name -notin @('omj-install.bat', 'omj-install.ps1') }
+        }
         $copyItems | Copy-Item -Destination $installDir -Recurse -Force
         Remove-Item $gitTmp -Recurse -Force -ErrorAction SilentlyContinue
         $repoReady = $true
@@ -328,7 +324,12 @@ if (-not $repoReady) {
         Fail '压缩包内容异常，未找到安装目录。'
     }
     New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-    Get-ChildItem -Path $source.FullName -Force | Copy-Item -Destination $installDir -Recurse -Force
+    $copyItems = Get-ChildItem -Path $source.FullName -Force
+    if ($installDir -eq $PSScriptRoot) {
+        # 不能覆盖正在运行的 bat/ps1，否则 cmd 会在下载过程中闪退。
+        $copyItems = $copyItems | Where-Object { $_.Name -notin @('omj-install.bat', 'omj-install.ps1') }
+    }
+    $copyItems | Copy-Item -Destination $installDir -Recurse -Force
     Remove-Item $tmpZip, $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
@@ -336,10 +337,6 @@ if ($hasRepoFiles) {
     Info 'OMJ 代码已更新到最新版本。'
 } else {
     Info 'OMJ 代码已安装到最新版本。'
-}
-
-if ($selfBackup -and (Test-Path $selfBackup)) {
-    Copy-Item $selfBackup (Join-Path $installDir 'omj-install.ps1') -Force
 }
 
 # 仅在非开发仓库目录中清理真实仓库地址。
