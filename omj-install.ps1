@@ -352,7 +352,7 @@ if (-not $runtimeOk) {
     $pth = Join-Path $toolkit 'python310._pth'
     if ($runtimeKind -eq 'embed') {
         # embeddable 包必须保留 _pth，并加入 site-packages / import site 才能用 pip。
-        $pthContent = "python310.zip`r`n.`r`nLib\site-packages`r`nimport site`r`n"
+        $pthContent = "python310.zip`r`n.`r`n..`r`nLib\site-packages`r`nimport site`r`n"
         [System.IO.File]::WriteAllText($pth, $pthContent, (New-Object System.Text.UTF8Encoding($false)))
         New-Item -ItemType Directory -Force -Path (Join-Path $toolkit 'Lib\site-packages') | Out-Null
     } elseif (Test-Path $pth) {
