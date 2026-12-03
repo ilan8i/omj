@@ -263,47 +263,83 @@ trap {
     exit 1
 }
 
-if ($hasRepoFiles) {
-    Info "检测到已解压的 OMJ：$installDir"
-} else {
-    $repoReady = $false
+# helper 目录本身也是安装目录：仓库更新会覆盖同名文件，
+# 先把当前安装器备份到缓存，更新后再用备份恢复，避免下一次运行退回旧版安装器。
+$selfBackup = $null
+if ($installDir -eq $PSScriptRoot) {
+    $selfBackup = Join-Path $downloadDir 'omj-install.ps1.current'
+    Copy-Item $PSCommandPath $selfBackup -Force
+}
 
-    # 国内优先：Gitee 的 archive zip 会被拦截/返回 HTML，改用 git clone。
-    # Git 优先复用系统 Git 或已下载的 MinGit，否则从 npmmirror 下载。
-    $gitForClone = Get-GitForClone
-    if ($gitForClone) {
-        $gitTmp = Join-Path $downloadDir 'omj-git'
+$repoReady = $false
+$gitForClone = Get-GitForClone
+$existingGit = Join-Path $installDir '.git'
+
+# 已有 Git 仓库：直接 fetch + reset 到最新，保留 .git。
+if ($hasRepoFiles -and $gitForClone -and (Test-Path $existingGit)) {
+    Info '正在更新已有 OMJ 仓库到最新...'
+    $env:GIT_TERMINAL_PROMPT = '0'
+    $code = Invoke-Exe $gitForClone @('-C', $installDir, 'fetch', '--depth', '1', $Repo, $Branch)
+    if ($code -eq 0) {
+        $code = Invoke-Exe $gitForClone @('-C', $installDir, 'reset', '--hard', 'FETCH_HEAD')
+    }
+    if ($code -eq 0) {
+        $repoReady = $true
+    } else {
+        Warn 'Git 更新失败，尝试重新克隆覆盖...'
+    }
+}
+
+# 没有本地 Git 或更新失败：从 Gitee 克隆到临时目录后覆盖代码。
+# 这样已有配置/数据不会被删除，只覆盖仓库里存在的文件。
+if (-not $repoReady -and $gitForClone) {
+    $gitTmp = Join-Path $downloadDir 'omj-git'
+    Remove-Item $gitTmp -Recurse -Force -ErrorAction SilentlyContinue
+    Info "正在从 Gitee 克隆最新 OMJ（$Branch）..."
+    $env:GIT_TERMINAL_PROMPT = '0'
+    $code = Invoke-Exe $gitForClone @('clone', '--depth', '1', '--single-branch', '--branch', $Branch, '--progress', $Repo, $gitTmp)
+    if ($code -eq 0 -and (Test-Path (Join-Path $gitTmp 'server.py'))) {
+        $copyItems = Get-ChildItem -Path $gitTmp -Force
+        if (Test-Path $existingGit) {
+            # 保留已有 .git，避免覆盖开发仓库历史
+            $copyItems = $copyItems | Where-Object { $_.Name -ne '.git' }
+        }
+        $copyItems | Copy-Item -Destination $installDir -Recurse -Force
         Remove-Item $gitTmp -Recurse -Force -ErrorAction SilentlyContinue
-        Info "正在从 Gitee 克隆 OMJ（$Branch）..."
-        $env:GIT_TERMINAL_PROMPT = '0'
-        $code = Invoke-Exe $gitForClone @('clone', '--depth', '1', '--single-branch', '--branch', $Branch, '--progress', $Repo, $gitTmp)
-        if ($code -eq 0 -and (Test-Path (Join-Path $gitTmp 'server.py'))) {
-            Get-ChildItem -Path $gitTmp -Force | Copy-Item -Destination $installDir -Recurse -Force
-            Remove-Item $gitTmp -Recurse -Force -ErrorAction SilentlyContinue
-            $repoReady = $true
-        } else {
-            Warn 'Gitee 克隆失败，回退到安装包下载...'
-            Remove-Item $gitTmp -Recurse -Force -ErrorAction SilentlyContinue
-        }
+        $repoReady = $true
+    } else {
+        Warn 'Gitee 克隆失败，回退到安装包下载...'
+        Remove-Item $gitTmp -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
 
-    if (-not $repoReady) {
-        $tmpZip = Join-Path $downloadDir 'omj-release.zip'
-        $tmpDir = Join-Path $downloadDir ("omj-unzip-" + [Guid]::NewGuid().ToString('N'))
-        [void](Download-File $RepoZipMirrors $tmpZip 'OMJ 安装包' -Zip)
-        try {
-            [System.IO.Compression.ZipFile]::ExtractToDirectory($tmpZip, $tmpDir)
-        } catch {
-            Fail '安装包解压失败，请检查网络后重试。'
-        }
-        $source = Get-ChildItem -Path $tmpDir -Directory | Select-Object -First 1
-        if (-not $source) {
-            Fail '压缩包内容异常，未找到安装目录。'
-        }
-        New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-        Get-ChildItem -Path $source.FullName -Force | Copy-Item -Destination $installDir -Recurse -Force
-        Remove-Item $tmpZip, $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+# 最后兜底：安装包 zip。
+if (-not $repoReady) {
+    $tmpZip = Join-Path $downloadDir 'omj-release.zip'
+    $tmpDir = Join-Path $downloadDir ("omj-unzip-" + [Guid]::NewGuid().ToString('N'))
+    [void](Download-File $RepoZipMirrors $tmpZip 'OMJ 安装包' -Zip)
+    try {
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($tmpZip, $tmpDir)
+    } catch {
+        Fail '安装包解压失败，请检查网络后重试。'
     }
+    $source = Get-ChildItem -Path $tmpDir -Directory | Select-Object -First 1
+    if (-not $source) {
+        Fail '压缩包内容异常，未找到安装目录。'
+    }
+    New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+    Get-ChildItem -Path $source.FullName -Force | Copy-Item -Destination $installDir -Recurse -Force
+    Remove-Item $tmpZip, $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if ($hasRepoFiles) {
+    Info 'OMJ 代码已更新到最新版本。'
+} else {
+    Info 'OMJ 代码已安装到最新版本。'
+}
+
+if ($selfBackup -and (Test-Path $selfBackup)) {
+    Copy-Item $selfBackup (Join-Path $installDir 'omj-install.ps1') -Force
 }
 
 # 仅在非开发仓库目录中清理真实仓库地址。
@@ -314,9 +350,6 @@ if (-not $isDevRepo) {
     }
     Hide-RepoAddress $installDir
 }
-
-$toolkit = Join-Path $installDir 'toolkit'
-$py = Join-Path $toolkit 'python.exe'
 
 $runtimeOk = (Test-Path $py) -and (Test-Path $runtimeMarker) -and ((Get-Content $runtimeMarker -Raw -ErrorAction SilentlyContinue).Trim() -in @("nuget-$PyVersion", "embed-$PyVersion"))
 
@@ -479,7 +512,7 @@ if (Test-Path $adbInToolkit) {
 
 $pythonPath = $py.Replace('\', '/')
 
-# 开发仓库中保留本地改动：否则 deploy.installer 的自动更新会 reset --hard，
+# 开发仓库中保留本地改动：否则 OmjHelper 的自动更新会 reset --hard，
 # 把安装器自身未提交的修改一并丢弃。
 $keepLocalChanges = if ($isDevRepo) { 'true' } else { 'false' }
 
@@ -510,16 +543,9 @@ New-Item -ItemType Directory -Force -Path $configDir | Out-Null
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText((Join-Path $configDir 'deploy.yaml'), $deployYaml, $utf8NoBom)
 
-Push-Location $installDir
-try {
-    Info '正在初始化运行环境...'
-    $code = Invoke-Exe $py @('-m', 'deploy.installer')
-    if ($code -ne 0) {
-        Fail '运行环境初始化失败，请查看上方日志。'
-    }
-} finally {
-    Pop-Location
-}
+# 一键下载/更新到此为止：只拉取代码、准备运行环境。
+# 不启动 OMJ 服务，不杀现有 OMJ/Python 进程，也不替换/启动 ADB。
+Info '代码与运行环境已准备完成（未启动服务、未修改 ADB/现有进程）。'
 
 $startBat = @"
 @echo off
@@ -536,8 +562,8 @@ pause
 
 Clear-DownloadCache
 
-# 安装到此为止：只准备仓库与运行环境，不启动 OMJ 服务。
+# 一键下载/更新到此为止：只准备仓库与运行环境，不启动 OMJ 服务。
 # 服务启动统一交给 OmjHelper（OASX）的部署流程。
-Info '安装完成。'
+Info '下载/更新完成。'
 Info "安装目录：$installDir"
-Info '已内置 Python 3.10，无需系统安装 Python。请启动 OmjHelper 完成部署并启动服务。'
+Info '未启动服务、未修改 ADB/现有进程。请启动 OmjHelper 完成部署并启动服务。'
