@@ -411,12 +411,18 @@ class ChessEconomyMixin:
                          file=frame.files[0], profile=frame.profile)
 
     def _confirm_shop_purchase(self, slot_index, click_rule, matched_name, badge):
-        """点击前已确认金币 badge；点击后以同一位置 badge 消失确认。"""
+        """点击前已确认金币 badge；点击后以同一位置 badge 消失确认。
+
+        点击误开的式神详情页会盖住刷新按钮，导致商店被误判为关闭；
+        此时先关闭详情页再继续等待 badge 消失，而不是立刻判失败。
+        """
         deadline = time.monotonic() + self.ACTION_ICON_WAIT_TIMEOUT
         while time.monotonic() < deadline:
             self.screenshot()
             if (not self._is_purchase_allowed() or self.appear(self.I_SELECT_GRIGRI)
                     or not self._is_shop_open()):
+                if self.close_shikigami_specifics_if_open():
+                    continue
                 return False
             if not self.appear(badge):
                 logger.info(f'Chess purchase confirmed by gold badge disappearance: '
@@ -424,13 +430,20 @@ class ChessEconomyMixin:
                 return True
         return False
 
+    _PURCHASE_FAILED_REASONS = ('confirm_failed', 'hand_full', 'click_limit')
+
     def _buy_shop_slot(
         self,
         slot_index: int,
         click_rule: RuleClick,
         matched_name: str,
-    ) -> bool:
-        """购买前确认金币 badge，购买后以该 badge 消失确认。"""
+    ) -> str:
+        """购买单个商店目标；返回 'confirmed' 或中止原因字符串。
+
+        原因分两类：``_PURCHASE_FAILED_REASONS`` 属真失败（需 warning +
+        暂停经济）；其余（guard/shop_closed/hyakki/insufficient_gold/
+        badge_missing/unrecognized）是让路或预期终态，只记 info。
+        """
         known_price = SHIKIGAMI_BY_ROMAJI[matched_name].cost
         deadline = time.monotonic() + self.SHOP_BUY_TIMEOUT
         current_match = self._recognize_shop_slot(
@@ -440,19 +453,19 @@ class ChessEconomyMixin:
         )
         # A target missing before any click is not a confirmed purchase.
         if current_match is None:
-            return False
+            return 'unrecognized'
         attempts = 0
         emergency_cleanup_done = False
         lineup_sale_done = False
 
         while current_match is not None and time.monotonic() < deadline:
             if not self._economy_action_allowed():
-                return False
+                return 'guard'
             if not self._is_purchase_allowed():
                 logger.debug(
                     f'Stop buying {matched_name}: Hyakki mode detected'
                 )
-                return False
+                return 'hyakki'
             if not self._can_afford_shop_shikigami(
                 slot_index,
                 known_price=known_price,
@@ -461,24 +474,24 @@ class ChessEconomyMixin:
                     f'Skip buying {matched_name}: insufficient gold for '
                     f'shop slot {slot_index}'
                 )
-                return False
+                return 'insufficient_gold'
             hand_count = self._hand_capacity_count()
             if hand_count >= 10:
                 logger.info(f'Chess hand full before purchase: count={hand_count}/10; clear space first')
                 if emergency_cleanup_done and lineup_sale_done:
                     logger.warning(f'Cancel Chess purchase {matched_name}: hand still full after cleanup')
-                    return False
+                    return 'hand_full'
                 sell_lineup = emergency_cleanup_done
                 recovery = self._free_one_hand_slot_for_purchase(sell_lineup=sell_lineup)
                 if recovery is None:
-                    return False
+                    return 'hand_full'
                 emergency_cleanup_done = True
                 if recovery.get('type') == 'lineup':
                     lineup_sale_done = True
                 continue
             badge = self._shop_purchase_badge(click_rule)
             if not self.appear(badge):
-                return False
+                return 'badge_missing'
             attempts += 1
             logger.info(
                 f'Buy Chess card: '
@@ -489,13 +502,13 @@ class ChessEconomyMixin:
             )
             self.device.click_record_remove(click_rule)
             if not self._economy_action_allowed():
-                return False
+                return 'guard'
             self.click(click_rule)
             if self._confirm_shop_purchase(slot_index, click_rule, matched_name, badge):
                 self.device.click_record_remove(click_rule)
-                return True
+                return 'confirmed'
             if not self._is_purchase_allowed() or self.appear(self.I_SELECT_GRIGRI):
-                return False
+                return 'hyakki'
             current_match = self._recognize_shop_slot(
                 slot_index,
                 click_rule,
@@ -503,19 +516,19 @@ class ChessEconomyMixin:
             )
             if current_match is None:
                 # 未通过金币 badge 消失确认，不把身份识别丢失算作购买成功。
-                return False
+                return 'confirm_failed'
             if attempts >= 3:
                 logger.warning(
                     f'Cancel Chess purchase {matched_name}: cumulative click limit '
                     f'reached ({attempts}/3), slot={slot_index}'
                 )
-                return False
+                return 'click_limit'
             if current_match is not None:
                 if not self._is_purchase_allowed():
                     logger.debug(
                         f'Stop buying {matched_name}: Hyakki mode detected'
                     )
-                    return False
+                    return 'hyakki'
                 if not self._can_afford_shop_shikigami(
                     slot_index,
                     known_price=known_price,
@@ -524,22 +537,22 @@ class ChessEconomyMixin:
                         f'Stop retrying {matched_name}: insufficient gold '
                         f'for shop slot {slot_index}'
                     )
-                    return False
+                    return 'insufficient_gold'
                 if not self._is_shop_open():
-                    return False
+                    return 'shop_closed'
                 if self._hand_capacity_count() < 10:
                     # Portrait and badge are still present: retry this target
                     # without disturbing a hand that already has free space.
                     continue
                 if not self._economy_action_allowed():
-                    return False
+                    return 'guard'
                 logger.debug(f'Chess purchase blocked by full hand: {matched_name}')
                 if emergency_cleanup_done and lineup_sale_done:
                     logger.warning(
                         f'Chess buy {matched_name} remains blocked after '
                         'emergency cleanup and one lineup-card sale; cancel current purchase'
                     )
-                    return False
+                    return 'hand_full'
                 sell_lineup = emergency_cleanup_done
                 recovery = self._free_one_hand_slot_for_purchase(
                     sell_lineup=sell_lineup,
@@ -549,7 +562,7 @@ class ChessEconomyMixin:
                         f'Chess buy {matched_name} is still unconfirmed and '
                         'no safe hand card can be cleared; block shop refresh'
                     )
-                    return False
+                    return 'hand_full'
                 if recovery.get('type') == 'lineup':
                     emergency_cleanup_done = True
                     lineup_sale_done = True
@@ -565,18 +578,20 @@ class ChessEconomyMixin:
                     )
 
         if current_match is None:
-            return False
+            return 'confirm_failed'
 
         logger.warning(
             f'Chess shop purchase timed out: slot={slot_index}, '
             f'name={matched_name}, identity remains in slot'
         )
-        return False
+        return 'confirm_failed'
 
     def buy_lineup_shikigami_from_shop(self) -> list[str] | None:
         """整页识别一次记录目标，再逐格复核头像并购买。"""
+        self._purchase_stop_reason = None
         if not self._is_purchase_allowed():
             logger.debug('Stop Chess shop purchase: Hyakki mode detected')
+            self._purchase_stop_reason = 'hyakki'
             return None
         if not self._ensure_shop_open():
             return None
@@ -649,15 +664,17 @@ class ChessEconomyMixin:
                     f'name={target["matched_name"]}'
                 )
                 continue
-            if self._buy_shop_slot(
+            result = self._buy_shop_slot(
                 slot_index=target['slot_index'],
                 click_rule=target['click_rule'],
                 matched_name=target['matched_name'],
-            ):
+            )
+            if result == 'confirmed':
                 purchased.append(target['matched_name'])
                 # Reuse the two-frame disappearance confirmation screenshot;
                 # the next target rechecks only its own portrait before clicking.
             elif not self._is_purchase_allowed():
+                self._purchase_stop_reason = 'hyakki'
                 return None
             elif not self._can_afford_shop_shikigami(
                 target['slot_index'],
@@ -670,13 +687,23 @@ class ChessEconomyMixin:
                 )
                 continue
             else:
-                logger.warning(
-                    'Chess target purchase was not confirmed by gold badge '
-                    'disappearance; '
-                    f'slot={target["slot_index"]}, '
-                    f'name={target["matched_name"]}; '
-                    'stop this shop cycle before any refresh'
-                )
+                self._purchase_stop_reason = result
+                if result in self._PURCHASE_FAILED_REASONS:
+                    logger.warning(
+                        'Chess target purchase failed; '
+                        f'reason={result}, '
+                        f'slot={target["slot_index"]}, '
+                        f'name={target["matched_name"]}; '
+                        'stop this shop cycle before any refresh'
+                    )
+                else:
+                    logger.info(
+                        'Chess target purchase stopped before completion; '
+                        f'reason={result}, '
+                        f'slot={target["slot_index"]}, '
+                        f'name={target["matched_name"]}; '
+                        'stop this shop cycle before any refresh'
+                    )
                 return None
 
         logger.debug(f'Chess shop check complete, purchased={purchased}')
@@ -1099,10 +1126,17 @@ class ChessEconomyMixin:
                 # Refresh confirmation already returned a stable card panel.
                 purchased = self.purchase_lineup_cards_once()
                 if purchased is None:
-                    logger.warning(
-                        'Pause Chess economy after refresh: purchase not '
-                        'confirmed'
-                    )
+                    reason = getattr(self, '_purchase_stop_reason', None)
+                    if reason in self._PURCHASE_FAILED_REASONS:
+                        logger.warning(
+                            'Pause Chess economy after refresh: purchase '
+                            f'failed (reason={reason})'
+                        )
+                    else:
+                        logger.info(
+                            'Pause Chess economy after refresh: purchase '
+                            f'stopped (reason={reason or "shop unavailable"})'
+                        )
                     return 'blocked'
             self._economy_step_state = 'ready'
 
