@@ -46,18 +46,41 @@ class CaptureStd:
         self.stderr = b''
 
     def _redirect_stdout(self, to):
-        sys.stdout.close()
+        # 以 pythonw / 无控制台方式启动时 sys.stdout 可能为 None
+        if sys.stdout is not None:
+            sys.stdout.close()
         os.dup2(to, self.fdout)
         sys.stdout = os.fdopen(self.fdout, 'w')
 
     def _redirect_stderr(self, to):
-        sys.stderr.close()
+        if sys.stderr is not None:
+            sys.stderr.close()
         os.dup2(to, self.fderr)
         sys.stderr = os.fdopen(self.fderr, 'w')
 
+    @staticmethod
+    def _stream_fd(stream, fallback_fd: int) -> int:
+        """取可写 fd；标准流被置空或已关闭时退回底层 fd，再不行用 devnull。
+
+        GUI 方式启动的进程 std 流可能为 None，若不兜底，捕获 IPC stderr
+        时会抛 AttributeError 并吞掉真正的错误码。
+        """
+        if stream is not None:
+            try:
+                return stream.fileno()
+            except (AttributeError, OSError, ValueError):
+                pass
+        try:
+            os.fstat(fallback_fd)
+            return fallback_fd
+        except OSError:
+            return os.open(os.devnull, os.O_WRONLY)
+
     def __enter__(self):
-        self.fdout = sys.stdout.fileno()
-        self.fderr = sys.stderr.fileno()
+        self._stdout_missing = sys.stdout is None
+        self._stderr_missing = sys.stderr is None
+        self.fdout = self._stream_fd(sys.stdout, 1)
+        self.fderr = self._stream_fd(sys.stderr, 2)
         self.reader_out, self.writer_out = os.pipe()
         self.reader_err, self.writer_err = os.pipe()
         self.old_stdout = os.dup(self.fdout)
@@ -74,6 +97,11 @@ class CaptureStd:
         self._redirect_stderr(to=self.old_stderr)
         os.close(self.old_stdout)
         os.close(self.old_stderr)
+        # 还原原本缺失的标准流状态，避免改变无控制台环境的日志行为
+        if self._stdout_missing:
+            sys.stdout = None
+        if self._stderr_missing:
+            sys.stderr = None
 
         self.stdout = self.recvall(self.reader_out)
         self.stderr = self.recvall(self.reader_err)
@@ -304,6 +332,9 @@ class NemuIpcImpl:
 
         # logger.info(f'NemuIpc disconnected: {self.connect_id}')
         self.connect_id = 0
+        # 重连后分辨率缓存失效，下次截图重新读取
+        self.width = 0
+        self.height = 0
 
     def reconnect(self):
         self.disconnect()
@@ -395,7 +426,9 @@ class NemuIpcImpl:
         if self.connect_id == 0:
             self.connect()
 
-        self.get_resolution()
+        # 分辨率在连接生命周期内不变，只在首次/重连后读取，避免每帧多一次 IPC。
+        if self.width == 0 or self.height == 0:
+            self.get_resolution()
 
         width_ptr = ctypes.pointer(ctypes.c_int(self.width))
         height_ptr = ctypes.pointer(ctypes.c_int(self.height))
