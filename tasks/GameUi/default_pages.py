@@ -363,6 +363,9 @@ page_battle_result = Page(
     priority=25
 )
 page_battle_result.add_enter_success_hooks(lambda _task: random_click())
+# 结算/胜利浮层没有出边，导航滞留时持续点击底部安全区
+# （“点击屏幕继续”所在区域）以便离开。
+page_battle_result.add_leave_failure_hooks(GeneralBattleAssets.C_RANDOM_BOTTOM)
 
 page_reward = Page(
     any_of(

@@ -871,6 +871,17 @@ class GameUi(ChessBattleNavigationMixin, BaseTask, GameUiAssets):
 
             path = self._build_path(current, destination)
             if not path:
+                if current.on_leave_failure:
+                    # 已知页面却没有可用出边时，多半是结算/胜利浮层这类
+                    # 只能“点击屏幕继续”的过渡页。先执行页面级离开失败
+                    # 钩子把浮层点掉，再退回通用按钮关闭动作。
+                    logger.info(
+                        f"No path from {current} to {destination}: "
+                        f"run leave-failure hooks of {current}"
+                    )
+                    self._run_hooks(current.on_leave_failure)
+                    last_progress_signature = ("leave_failure_hooks", current.key)
+                    reset_repeated_transition_failures()
                 if self.close_unknown_pages(skip_first_screenshot=False):
                     progress_timer.reset()
                     last_progress_signature = ("close_unknown", current.key)

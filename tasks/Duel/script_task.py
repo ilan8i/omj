@@ -179,6 +179,12 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
                 ret_timer.reset()
                 continue
             if ret_timer.started() and ret_timer.reached():  # 兜底逻辑, 已经结算了但是还没有到斗技主界面
+                # 结算胜利/失败浮层只能“点击屏幕继续”，底部安全区才有效；
+                # 浮层还在时先点掉，避免带着浮层去导航。
+                if self.appear(self.I_WIN) or self.appear(self.I_D_VICTORY) or \
+                        self.appear(self.I_FALSE) or self.appear(self.I_D_FAIL):
+                    self.click(self.C_RANDOM_BOTTOM, interval=1.2)
+                    continue
                 self.goto_page(page_duel)
                 break
             if self.is_battle_win():
