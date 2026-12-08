@@ -34,6 +34,7 @@ class PureBuddha(BasePureBuddha):
             pages.page_battle: self.run_on_pb_challenge,
             pages.page_battle_result: self.run_on_pb_challenge,
             pages.page_reward: lambda: self.click(pages.random_click(), interval=1.2),
+            pages.page_sr_open_store: lambda: self.goto_page(pages.page_pb_main),
         }
 
     def run(self):
