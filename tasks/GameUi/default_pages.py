@@ -13,6 +13,7 @@ from typing import Union
 import random
 
 from module.atom.click import RuleClick
+from module.atom.image import RuleImage
 from tasks.Chess.assets import ChessAssets
 from tasks.Component.GeneralBattle.assets import GeneralBattleAssets
 from tasks.Component.Login.service import LoginService
@@ -366,6 +367,29 @@ page_battle_result.add_enter_success_hooks(lambda _task: random_click())
 # 结算/胜利浮层没有出边，导航滞留时持续点击底部安全区
 # （“点击屏幕继续”所在区域）以便离开。
 page_battle_result.add_leave_failure_hooks(GeneralBattleAssets.C_RANDOM_BOTTOM)
+
+# 「下载插画」确认框：打开式神图鉴时可能弹出，且不遮挡底层页面标志，
+# 图鉴页仍会被识别。以更高优先级把弹窗本身识别为当前页，进入后点击「下载」
+# 离开（与登录流程一致，取消会停留在原页面导致反复弹窗）。
+I_DOWNLOAD_ILLUSTRATION_POPUP = RuleImage(
+    roi_front=(415, 175, 360, 135),
+    roi_back=(395, 155, 400, 175),
+    threshold=0.8,
+    method="Template matching",
+    profile="High",
+    file="./tasks/GameUi/page/page_download_illustration.png",
+)
+C_DOWNLOAD_ILLUSTRATION_DOWN = RuleClick(
+    roi_front=(740, 498, 80, 36),
+    roi_back=(740, 498, 80, 36),
+    name="download_illustration_down",
+)
+page_download_illustration = Page(
+    I_DOWNLOAD_ILLUSTRATION_POPUP,
+    category="global",
+    priority=90,
+)
+page_download_illustration.add_enter_success_hooks(C_DOWNLOAD_ILLUSTRATION_DOWN)
 
 page_reward = Page(
     any_of(

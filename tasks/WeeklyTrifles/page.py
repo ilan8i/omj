@@ -1,11 +1,16 @@
 from tasks.GameUi.assets import GameUiAssets
-from tasks.GameUi.default_pages import page_collection
+from tasks.GameUi.default_pages import I_DOWNLOAD_ILLUSTRATION_POPUP, page_collection
 from tasks.GameUi.matcher import all_of, not_
 from tasks.GameUi.page_definition import Page
 from tasks.GlobalGame.assets import GlobalGameAssets
 from tasks.WeeklyTrifles.assets import WeeklyTriflesAssets
 
-page_shikigami_collection = Page(WeeklyTriflesAssets.I_WT_COLLECTION_TITLE)
+# 图鉴弹窗会盖在页面上但不遮挡标题标志；弹窗出现时先排除本页，
+# 让导航识别到 page_download_illustration 并点掉弹窗。
+page_shikigami_collection = Page(all_of(
+    WeeklyTriflesAssets.I_WT_COLLECTION_TITLE,
+    not_(I_DOWNLOAD_ILLUSTRATION_POPUP),
+))
 page_shikigami_collection.add_enter_success_hooks(WeeklyTriflesAssets.I_WT_COLLECTION_GUIDE)
 page_shikigami_collection.add_enter_failure_hooks(GlobalGameAssets.I_UI_CANCEL_SAMLL)
 page_collection.connect(page_shikigami_collection, GameUiAssets.I_CHECK_COLLECTION,
