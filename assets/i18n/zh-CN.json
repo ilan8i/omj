@@ -388,5 +388,8 @@
   "PureBuddha": "净佛刹茨木",
   "pb_switch_soul_conf": "净佛刹御魂切换",
   "pb_mistery_imitate_enable": "净佛刹神秘仿造大妖威势",
-  "pb_mistery_imitate_enable_help": "开启后在净佛刹神秘之屿遇到仿造按钮时自动仿造「大妖威势」；关闭则直接离开神秘之屿。混沌精英战开局均会自动点击一次中间小怪红标。"
+  "pb_mistery_imitate_enable_help": "开启后在净佛刹神秘之屿遇到仿造按钮时自动仿造「大妖威势」；关闭则直接离开神秘之屿。混沌精英战开局均会自动点击一次中间小怪红标。",
+  "best_demon_oboroguruma_enable": "启用切换极胧车预设",
+  "best_demon_oboroguruma_select": "极胧车",
+  "best_demon_oboroguruma": "极胧车"
 }
