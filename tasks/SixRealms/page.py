@@ -50,7 +50,7 @@ def handle_enter_incense_realm(task) -> bool:
     task.ui_click(SixRealmsAssets.I_SR_SWITCH, SixRealmsAssets.I_SR_TO_INCENSE_REALM, interval=1.5)
     return task.appear_then_click(SixRealmsAssets.I_SR_TO_INCENSE_REALM)
 
-page_incense_realm = Page(SixRealmsAssets.I_SR_INCENSE_REALM_INFO)
+page_incense_realm = Page(SixRealmsAssets.I_SR_INCENSE_REALM_INFO, category="incense_realm")
 page_incense_realm.connect(page_six_gates, GlobalGameAssets.I_UI_BACK_BLUE, key="page_incense_realm->page_six_gates")
 page_six_gates.connect(page_incense_realm, GameUiAssets.I_CHECK_INCENSE_REALM, key="page_six_gates->page_incense_realm")
 
@@ -62,7 +62,7 @@ def handle_enter_seasonrift_forest(task) -> bool:
     task.ui_click(SixRealmsAssets.I_SR_SWITCH, SixRealmsAssets.I_SR_TO_SEASONRIFT_FOREST, interval=1.5)
     return task.appear_then_click(SixRealmsAssets.I_SR_TO_SEASONRIFT_FOREST)
 
-page_seasonrift_forest = Page(SixRealmsAssets.I_SR_SEASONRIFT_FOREST_INFO)
+page_seasonrift_forest = Page(SixRealmsAssets.I_SR_SEASONRIFT_FOREST_INFO, category="seasonrift_forest")
 page_seasonrift_forest.connect(page_six_gates, GlobalGameAssets.I_UI_BACK_BLUE, key="page_seasonrift_forest->page_six_gates")
 page_six_gates.connect(page_seasonrift_forest, GameUiAssets.I_CHECK_SEASONRIFT_FOREST, key="page_six_gates->page_seasonrift_forest")
 page_seasonrift_forest.add_enter_failure_hooks(handle_enter_seasonrift_forest)
@@ -88,7 +88,7 @@ def handle_enter_mantra_tower(task) -> bool:
     task.ui_click(SixRealmsAssets.I_SR_SWITCH, SixRealmsAssets.I_SR_TO_MANTRA_TOWER, interval=1.5)
     return task.appear_then_click(SixRealmsAssets.I_SR_TO_MANTRA_TOWER)
 
-page_mantra_tower = Page(SixRealmsAssets.I_SR_MANTRA_TOWER_INFO)
+page_mantra_tower = Page(SixRealmsAssets.I_SR_MANTRA_TOWER_INFO, category="mantra_tower")
 page_mantra_tower.connect(page_six_gates, GlobalGameAssets.I_UI_BACK_BLUE, key="page_mantra_tower->page_six_gates")
 page_six_gates.connect(page_mantra_tower, GameUiAssets.I_CHECK_MANTRA_TOWER, key="page_six_gates->page_mantra_tower")
 page_mantra_tower.add_enter_failure_hooks(handle_enter_mantra_tower)

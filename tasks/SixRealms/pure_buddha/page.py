@@ -9,7 +9,8 @@ from tasks.SixRealms.page import page_pure_buddha_realm, page_sr_open_store
 
 # 净佛刹准备流程：选式神 -> 布阵 -> 金刚杵 -> 大妖威势
 page_pb_prepare = Page(any_of(SixRealmsAssets.I_PB_CONFIRM, SixRealmsAssets.I_PB_OPEN60,
-                              SixRealmsAssets.I_PB_WEAPON_SELECT, SixRealmsAssets.I_PB_SKILL_SELECT))
+                              SixRealmsAssets.I_PB_WEAPON_SELECT, SixRealmsAssets.I_PB_SKILL_SELECT),
+                       category="pure_buddha")
 # 入口页也有“净佛刹”标题，用开启/继续按钮排除
 page_pb_main = Page(
     all_of(
@@ -57,3 +58,8 @@ pb_battle_exit = any_of(SixRealmsAssets.I_PB_CHECK_MAIN, SixRealmsAssets.I_PB_TI
 
 # 误触唤息商店弹窗时取消返回主地图
 page_sr_open_store.connect(page_pb_main, GlobalGameAssets.I_UI_CANCEL, key="page_sr_open_store->page_pb_main")
+
+# 误触返回弹出暂时离开/放弃试炼弹窗时点击安全区域关闭
+page_pb_exit = Page(any_of(SixRealmsAssets.I_PK_EXIT_MAIN, SixRealmsAssets.I_EXIT_SIXREALMS),
+                    category="pure_buddha", priority=88)
+page_pb_exit.connect(page_pb_main, random_click(ltrb=(True, False, False, False)), key="page_pb_exit->page_pb_main")
