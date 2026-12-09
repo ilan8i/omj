@@ -67,8 +67,9 @@ if special_act_Flag:
     )
 # 不存在特殊活动界面
 else:
+    # 新版“战斗事件”页右上角关闭是红叉（I_UI_BACK_RED），不是黄色返回
     page_act_pass.connect(
-        page_act, GlobalGameAssets.I_UI_BACK_YELLOW, key="page_act_pass->page_act"
+        page_act, GlobalGameAssets.I_UI_BACK_RED, key="page_act_pass->page_act"
     )
 
 # 100体爬塔页面

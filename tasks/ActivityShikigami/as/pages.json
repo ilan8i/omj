@@ -2,7 +2,7 @@
   {
     "itemName": "main_goto_act",
     "imageName": "as_main_goto_act.png",
-    "roiFront": "1187,377,46,32",
+    "roiFront": "1200,467,32,27",
     "roiBack": "1164,134,83,393",
     "method": "Template matching",
     "threshold": 0.7,
@@ -20,8 +20,8 @@
   {
     "itemName": "to_battle_main",
     "imageName": "as_to_battle_main.png",
-    "roiFront": "816,454,103,39",
-    "roiBack": "792,238,155,370",
+    "roiFront": "295,295,31,63",
+    "roiBack": "242,183,98,190",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "进入主要的战斗界面"
@@ -47,8 +47,8 @@
   {
     "itemName": "battle_main_to_records",
     "imageName": "as_battle_main_to_records.png",
-    "roiFront": "871,558,39,42",
-    "roiBack": "674,539,439,157",
+    "roiFront": "957,586,35,34",
+    "roiBack": "670,522,439,157",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "从main进入到式神录"
@@ -56,8 +56,8 @@
   {
     "itemName": "as_to_pass",
     "imageName": "as_as_to_pass.png",
-    "roiFront": "73,154,93,27",
-    "roiBack": "0,139,286,368",
+    "roiFront": "89,117,93,27",
+    "roiBack": "4,107,286,368",
     "method": "Template matching",
     "threshold": 0.65,
     "description": "进入门票活动的按钮"
@@ -83,8 +83,8 @@
   {
     "itemName": "as_check_main_2",
     "imageName": "as_as_check_main_2.png",
-    "roiFront": "590,4,137,35",
-    "roiBack": "523,0,256,92",
+    "roiFront": "1061,632,49,33",
+    "roiBack": "1024,616,256,92",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "活动页2标志"
@@ -119,8 +119,8 @@
   {
     "itemName": "to_battle_ap",
     "imageName": "as_to_battle_ap.png",
-    "roiFront": "220,252,101,34",
-    "roiBack": "149,157,238,269",
+    "roiFront": "245,490,31,62",
+    "roiBack": "197,361,88,234",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "活动主界面进入体力爬塔标志"

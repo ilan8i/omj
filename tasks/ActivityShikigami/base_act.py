@@ -191,6 +191,11 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
             if not dest_page:
                 logger.warning(f"{climb_type} page is not supported")
                 continue
+            # 进入目标页面前先清掉“是否前往下一层”等确认弹窗，
+            # 否则模态框会吞掉导航点击，导致 goto_page 一直失败。
+            self.screenshot()
+            if self.appear_then_click(self.I_UI_CONFIRM, interval=1):
+                time.sleep(0.5)
             self.goto_page(dest_page)
             cur_battle_conf = getattr(self.conf, f"{climb_type}_battle_conf")
             if cur_battle_conf is None:
@@ -201,6 +206,10 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
                 while True:
                     self.screenshot()
                     self.update_status()
+                    # 本层结束后可能弹出“还有未领取的宝箱，是否前往下一层”等确认框，
+                    # 统一点“确定”继续（取消会停留本层，导致后续点击都落在弹窗上）。
+                    if self.appear_then_click(self.I_UI_CONFIRM, interval=1):
+                        continue
                     current_page = self.get_current_page()
                     if current_page is None:
                         time.sleep(0.5)
@@ -250,6 +259,7 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
 
     def enter_battle(self):
         click_times, max_times = 0, random.randint(3, 5)
+        last_fire_ts = 0.0
         while True:
             self.screenshot()
             if self.is_in_battle(False):
@@ -259,20 +269,28 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
                     f"{self.climb_type} cannot enter battle, click reach max times"
                 )
                 raise TicketsNotEnough
+            if self.appear_then_click(
+                self.I_UI_CONFIRM_SAMLL, interval=1
+            ) or self.appear_then_click(self.I_UI_CONFIRM, interval=1):
+                continue
+            # 先尝试点“挑战”：新版挑战页（战斗事件）自身常驻右上角红色关闭按钮，
+            # 若先判 I_UI_BACK_RED 会被页面自带的关闭按钮误判成门票不足而直接退出。
+            if self.ocr_appear_click(self.O_FIRE, interval=1.5):
+                self.device.click_record_clear()
+                click_times += 1
+                last_fire_ts = time.time()
+                logger.info(f"Try click fire, remain times[{max_times - click_times}]")
+                continue
+            # 点过“挑战”后给页面过渡留时间：过渡期间画面仍是带红叉的挑战页，
+            # 且 O_FIRE 处于识别冷却，立即判红叉会再次误报门票不足。
+            if time.time() - last_fire_ts < 5:
+                time.sleep(0.5)
+                continue
             if self.appear(self.I_UI_BACK_RED, interval=1):
                 logger.warning(
                     f"{self.climb_type} cannot enter battle, appear red close button, maybe not enough tickets"
                 )
                 raise TicketsNotEnough
-            if self.appear_then_click(
-                self.I_UI_CONFIRM_SAMLL, interval=1
-            ) or self.appear_then_click(self.I_UI_CONFIRM, interval=1):
-                continue
-            if self.ocr_appear_click(self.O_FIRE, interval=1.5):
-                self.device.click_record_clear()
-                click_times += 1
-                logger.info(f"Try click fire, remain times[{max_times - click_times}]")
-                continue
 
     def switch_soul(self, enter_button: RuleImage):
         if self.switch_souled.get(self.climb_type, False):
@@ -301,20 +319,49 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
         根据配置判断当前爬塔类型是否锁定阵容, 并执行锁定或解锁
         """
         enable = battle_conf.lock_team_enable
+        # 新版“战斗事件”页上没有旧版的阵容锁图标，ui_click 是死循环会一直卡住，
+        # 这里改成带超时：图标存在就点，不存在（或换版）就直接继续进战斗。
         if enable:
             logger.info(f"Lock {self.climb_type} team")
             match self.climb_type:
                 case "ap":
-                    self.ui_click(self.I_AP_UNLOCK, stop=self.I_AP_LOCK, interval=1.5)
+                    self.ui_click_until_appear_or_timeout(
+                        self.I_AP_UNLOCK, stop=self.I_AP_LOCK, interval=1.5, timeout=3
+                    )
                 case _:
-                    self.ui_click(self.I_UNLOCK, stop=self.I_LOCK, interval=1.5)
+                    self.ui_click_until_appear_or_timeout(
+                        self.I_UNLOCK, stop=self.I_LOCK, interval=1.5, timeout=3
+                    )
             return
         logger.info(f"Unlock {self.climb_type} team")
         match self.climb_type:
             case "ap":
-                self.ui_click(self.I_AP_LOCK, stop=self.I_AP_UNLOCK, interval=1.5)
+                self.ui_click_until_appear_or_timeout(
+                    self.I_AP_LOCK, stop=self.I_AP_UNLOCK, interval=1.5, timeout=3
+                )
             case _:
-                self.ui_click(self.I_LOCK, stop=self.I_UNLOCK, interval=1.5)
+                self.ui_click_until_appear_or_timeout(
+                    self.I_LOCK, stop=self.I_UNLOCK, interval=1.5, timeout=3
+                )
+
+    def _read_remain_tickets(self):
+        """读取剩余门票数量；完全没有识别到文本时返回 None（与识别到 0 区分）。"""
+        img = self.device.image
+        if self.climb_type == "boss":
+            _, remain_times, _ = self.O_REMAIN_BOSS.ocr_digit_counter(img)
+            return remain_times
+        if self.climb_type == "pass":
+            text = self.O_REMAIN_PASS.ocr_single(img)
+        elif self.climb_type == "ap":
+            text = self.O_REMAIN_AP.ocr_single(img)
+        elif self.climb_type == "ap100":
+            text = self.O_REMAIN_AP100.ocr_single(img)
+        else:
+            return None
+        if not text:
+            return None
+        digits = "".join(char for char in text if char.isdigit())
+        return int(digits) if digits else None
 
     def check_tickets_enough(self) -> bool:
         """
@@ -323,17 +370,21 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
         """
         logger.hr(f"Check {self.climb_type} tickets")
         self.screenshot()
-        remain_times = 0
-        if self.climb_type == "pass":
-            remain_times = self.O_REMAIN_PASS.ocr_digit(self.device.image)
-        if self.climb_type == "ap":
-            remain_times = self.O_REMAIN_AP.ocr_digit(self.device.image)
-        if self.climb_type == "boss":
-            cur, remain_times, total = self.O_REMAIN_BOSS.ocr_digit_counter(
-                self.device.image
-            )
-        if self.climb_type == "ap100":
-            remain_times = self.O_REMAIN_AP100.ocr_digit(self.device.image)
+        remain_times = self._read_remain_tickets()
+        # 刚进入页面/过场动画期间可能读不到数字，多等一会儿再判定，
+        # 避免明明还有票却直接结束任务。
+        for _ in range(5):
+            if remain_times is not None:
+                break
+            time.sleep(1.0)
+            self.screenshot()
+            remain_times = self._read_remain_tickets()
+        if remain_times is None:
+            # 连续读不到数字：无法判断余量。有上一轮记录就沿用；首次则继续进战斗，
+            # 由 enter_battle 的红叉/次数兜底判断是否真的没票。
+            previous = self.pre_tickets_map[self.climb_type]
+            logger.warning(f"Ticket OCR unavailable, previous={previous}")
+            return previous != 0
         # 上一次识别的票的数量和这一次识别的数量差距大于1, 则认为票数量有误, 允许继续挑战
         if self.pre_tickets_map[self.climb_type] - remain_times > 1:
             self.pre_tickets_map[self.climb_type] -= 1
