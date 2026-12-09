@@ -29,8 +29,8 @@
   {
     "itemName": "to_battle_boss",
     "imageName": "as_to_battle_boss.png",
-    "roiFront": "1057,293,110,34",
-    "roiBack": "1032,161,180,331",
+    "roiFront": "973,240,31,67",
+    "roiBack": "907,189,180,331",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "点击进入boss战斗页面"

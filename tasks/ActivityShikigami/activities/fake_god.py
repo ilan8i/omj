@@ -41,7 +41,11 @@ class FakeGodAct(BaseAct):
         # 爬塔活动第2个页面
         page_act_2 = self.navigator.add_page(
             pages.Page(
-                ActivityShikigamiAssets.I_AS_CHECK_MAIN_2, category='activity_shikigami'
+                ActivityShikigamiAssets.I_AS_CHECK_MAIN_2,
+                key="page_act_2",
+                name="page_act_2",
+                category="activity_shikigami",
+                register=False,
             )
         )
         page_act_2.add_enter_success_hooks(GlobalGameAssets.I_UI_BACK_RED)
