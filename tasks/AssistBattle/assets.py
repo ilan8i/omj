@@ -1,5 +1,7 @@
 from module.atom.image import RuleImage
+from module.atom.frame import RuleFrame, Image, Ocr, Click
 from module.atom.click import RuleClick
+from module.atom.scatter import RuleScatter
 from module.atom.long_click import RuleLongClick
 from module.atom.swipe import RuleSwipe
 from module.atom.ocr import RuleOcr
@@ -13,6 +15,27 @@ class AssistBattleAssets:
 	# Image Rule Assets
 	# 好友界面前往协战界面 
 	I_FRIENDS_GOTO_ASSIST_BATTLE = RuleImage(roi_front=(1205,539,40,72), roi_back=(1185,507,75,147), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_friends_goto_assist_battle.png")
+	# 现世勾协位置1 
+	I_PRESENT_WORLD_JADE_ASSIST_1 = RuleImage(roi_front=(310,121,30,28), roi_back=(91,109,263,330), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_present_world_jade_assist_1.png")
+	# 现世勾协位置2 
+	I_PRESENT_WORLD_JADE_ASSIST_2 = RuleImage(roi_front=(597,123,30,28), roi_back=(380,111,257,357), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_present_world_jade_assist_2.png")
+	# 现世勾协位置3 
+	I_PRESENT_WORLD_JADE_ASSIST_3 = RuleImage(roi_front=(881,124,30,28), roi_back=(667,111,251,328), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_present_world_jade_assist_3.png")
+
+
+	# Image Rule Assets
+	# 前往签到活动 
+	I_MAIN_GOTO_SIGN_ACT = RuleImage(roi_front=(1189,374,32,32), roi_back=(1167,128,83,382), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_main_goto_sign_act.png")
+	# 存在奖励标志 
+	I_REWARD_EXIST = RuleImage(roi_front=(193,441,16,15), roi_back=(185,363,28,312), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_reward_exist.png")
+	# 领取奖励 
+	I_REWARD_BOX = RuleImage(roi_front=(296,450,68,69), roi_back=(260,338,973,261), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_reward_box.png")
+	# 召唤动画结束 
+	I_SUMMON_OVER = RuleImage(roi_front=(1187,635,55,40), roi_back=(1164,613,101,91), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_summon_over.png")
+	# 签到活动界面标志 
+	I_CHECK_SIGN_ACT = RuleImage(roi_front=(929,294,28,29), roi_back=(908,264,75,80), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_check_sign_act.png")
+	# 取消下载动画 
+	I_CANCEL_DOWNLOAD = RuleImage(roi_front=(461,428,58,34), roi_back=(409,400,166,88), threshold=0.8, method="Template matching", file="./tasks/AssistBattle/ab/ab_cancel_download.png")
 
 
 	# Ocr Rule Assets
@@ -20,5 +43,7 @@ class AssistBattleAssets:
 	O_NORMAL_ASSIST_COUNT = RuleOcr(roi=(875,160,66,34), area=(875,160,66,34), mode="DigitCounter", method="Default", keyword="", name="normal_assist_count")
 	# 结界突破协战次数 
 	O_REALMRAID_ASSIT_COUNT = RuleOcr(roi=(1078,203,49,37), area=(1078,203,49,37), mode="DigitCounter", method="Default", keyword="", name="realmraid_assit_count")
+	# 寄售券数量 
+	O_CONSIGNMENT_TICKTS = RuleOcr(roi=(954,12,77,32), area=(954,12,77,32), mode="Digit", method="Default", keyword="", name="consignment_tickts")
 
 

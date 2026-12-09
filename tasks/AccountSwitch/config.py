@@ -47,6 +47,24 @@ class AccountSwitchConfig(BaseModel):
         ge=0,
         description='当前切号指针，脚本自动维护',
     )
+    retry_failed_account_enable: bool = Field(
+        default=True,
+        description='一圈切完后，最后再尝试一次本圈切号失败的账号',
+    )
+    switch_fail_push_enable: bool = Field(
+        default=False,
+        description='重试后仍切号失败时推送账号信息',
+    )
+    # 脚本自动维护: 本圈切号失败的账号索引, 圈尾统一重试
+    failed_account_indexes: list[int] = Field(
+        default=[],
+        description='本圈切号失败的账号索引，脚本自动维护',
+    )
+    # 脚本自动维护: 一圈已切完, 下一轮为失败账号重试轮
+    round_complete_pending: bool = Field(
+        default=False,
+        description='一圈已切完、待重试失败账号，脚本自动维护',
+    )
 
 
 class AccountSwitch(ConfigBase):
@@ -89,18 +107,14 @@ class AccountSwitch(ConfigBase):
         return value
 
     @model_serializer()
-    def serializer_model(self, info) -> Dict[str, Any]:
-        # 把 context 透传给子模型，否则账号卡上的隐藏字段（如 switch_date）露出来
-        context = info.context if info is not None else None
+    def serializer_model(self) -> Dict[str, Any]:
         data = {}
         for key, value in self.__dict__.items():
             if isinstance(value, list):
                 for index, item in enumerate(value):
-                    data[f'{key}_{index + 1}'] = item.model_dump(context=context)
+                    data[f'{key}_{index + 1}'] = item.model_dump()
             else:
                 data[key] = (
-                    value.model_dump(context=context)
-                    if isinstance(value, BaseModel)
-                    else value
+                    value.model_dump() if isinstance(value, BaseModel) else value
                 )
         return data

@@ -16,5 +16,14 @@
     "method": "Default",
     "keyword": "",
     "description": "结界突破协战次数"
+  },
+  {
+    "itemName": "consignment_tickts",
+    "roiFront": "954,12,77,32",
+    "roiBack": "954,12,77,32",
+    "mode": "Digit",
+    "method": "Default",
+    "keyword": "",
+    "description": "寄售券数量"
   }
 ]

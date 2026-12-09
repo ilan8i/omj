@@ -14,12 +14,15 @@ from tasks.base_task import BaseTask
 
 
 class LoginAccount(BaseTask, SwitchAccountAssets):
+    # 登录按钮最多点击次数; 点满仍无反应则放弃该账号
+    # 不能到 10: click_record 同按钮满 10 次会抛 GameTooManyClickError
+    LOGIN_BTN_MAX_CLICK = 8
 
     @staticmethod
     def _fuzzy_equal(item: str, character_name: str) -> bool:
         """OCR 丢首字兜底: '灰星四号' 被识别成 '星四号' 时视为同一角色"""
         if not item or item == character_name:
-            return False  # 精确匹配在主流程已处理
+            return False  # 精确匹配在主循环已处理
         stripped = character_name[1:]
         return len(stripped) >= 3 and item.strip() == stripped
 
@@ -30,7 +33,8 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
             if item == character_name:
                 return index
         fallback = [
-            i for i, item in enumerate(character_name_list)
+            i
+            for i, item in enumerate(character_name_list)
             if LoginAccount._fuzzy_equal(item, character_name)
         ]
         return fallback[0] if len(fallback) == 1 else None
@@ -50,13 +54,19 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         if self.ocr_appear(self.O_SA_LOGIN_FORM_SVR_NAME):
             return True
         # 超时仍打不开选择服务器界面时按失败返回, 由上层跳过该账号, 避免死循环触发 GameTooManyClickError
-        if not self.ui_click_until_appear_or_timeout(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN,
-                                                     self.I_SA_CHECK_SELECT_SVR_1, 1.5, timeout=12):
+        if not self.ui_click_until_appear_or_timeout(
+            self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN,
+            stop=self.I_SA_CHECK_SELECT_SVR_1,
+            interval=1.5,
+            timeout=12,
+        ):
             logger.warning('open svr select page timeout for %s', svrName)
             return False
         # 展开底部角色列表,显示角色所属服务器
         self.screenshot()
-        if self.appear(self.I_SA_CHECK_SELECT_SVR_1) and (not self.appear(self.I_SA_CHECK_SELECT_SVR_2)):
+        if self.appear(self.I_SA_CHECK_SELECT_SVR_1) and (
+            not self.appear(self.I_SA_CHECK_SELECT_SVR_2)
+        ):
             self.click(self.O_SA_SELECT_SVR_CHARACTER_LIST)
 
         self.O_SA_SELECT_SVR_SVR_LIST.keyword = svrName
@@ -64,7 +74,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         lastSvrList: tuple = ()
         while 1:
             self.screenshot()
-            self.device.image = threshold_bgr_to_inverted_rgb(self.device.image, threshold=100)
+            self.device.image = threshold_bgr_to_inverted_rgb(
+                self.device.image, threshold=100
+            )
 
             ocrRes = self.O_SA_SELECT_SVR_SVR_LIST.detect_and_ocr(self.device.image)
             # 受限于图像识别文字准确率,此处对识别结果与实际服务器名字 进行检查 字重合度大于阈值 就认为查找成功
@@ -75,14 +87,18 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
                     break
                 tmp = set(svrName).intersection(set(ocrSvrName))
                 if len(tmp) > max(len(svrName), len(ocrSvrName)) * thresh:
-                    logger.info("found svr %s which is similar with %s", ocrSvrName, svrName)
+                    logger.info(
+                        "found svr %s which is similar with %s", ocrSvrName, svrName
+                    )
                     found = True
                     # 确定点击位置
                     box = ocrRes[index].box
-                    self.O_SA_SELECT_SVR_SVR_LIST.area = [self.O_SA_SELECT_SVR_SVR_LIST.roi[0] + box[0][0],
-                                                          self.O_SA_SELECT_SVR_SVR_LIST.roi[1] + box[0][1],
-                                                          box[1][0] - box[0][0],
-                                                          box[2][1] - box[1][1]]
+                    self.O_SA_SELECT_SVR_SVR_LIST.area = [
+                        self.O_SA_SELECT_SVR_SVR_LIST.roi[0] + box[0][0],
+                        self.O_SA_SELECT_SVR_SVR_LIST.roi[1] + box[0][1],
+                        box[1][0] - box[0][0],
+                        box[2][1] - box[1][1],
+                    ]
                     # 跳出此层for循环
                     break
             # 两次OCR结果相等表示滑动到最右侧
@@ -105,6 +121,7 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         @return:
         @rtype:
         """
+
         logger.info("start switch_character")
         # 登录可能会转圈加载,这里清理点击记录防止报错
         while 1:
@@ -112,7 +129,10 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
             self.screenshot()
             if self.appear(self.O_SA_CHECK_SELECT_SVR, interval=2):
                 break
-            if self.ocr_appear_click(RestartAssets.O_CANCEL_UPDATE, interval=0.8):
+            if self.ocr_appear_click(
+                RestartAssets.O_CANCEL_UPDATE,
+                interval=0.8,
+            ):
                 logger.info('Cancel update new engine')
                 continue
             self.click(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN, interval=2)
@@ -124,7 +144,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         self.appear_then_click(self.I_SA_CANCEL_NEW_SVR_GATHERING)
         # 展开底部角色列表,显示角色所属服务器
         self.screenshot()
-        while (not self.appear(self.I_SA_CHECK_SELECT_SVR_2)) and self.appear(self.I_SA_CHECK_SELECT_SVR_1):
+        while (not self.appear(self.I_SA_CHECK_SELECT_SVR_2)) and self.appear(
+            self.I_SA_CHECK_SELECT_SVR_1
+        ):
             logger.info("open svr icon")
             self.click(self.C_SA_SELECT_SVR_CHARACTER_LIST, interval=1.5)
             self.wait_until_appear(self.I_SA_CHECK_SELECT_SVR_2, False, 1)
@@ -135,9 +157,14 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         lastCharacterNameList = []
         while 1:
             self.screenshot()
-            ocrRes = self.O_SA_SELECT_SVR_CHARACTER_LIST.detect_and_ocr(self.device.image)
+            ocrRes = self.O_SA_SELECT_SVR_CHARACTER_LIST.detect_and_ocr(
+                self.device.image
+            )
             # 去除角色等级数字
-            characterNameList = [ocrResItem.ocr_text.lstrip('1234567890 ([<>])【】（）《》') for ocrResItem in ocrRes]
+            characterNameList = [
+                ocrResItem.ocr_text.lstrip('1234567890 ([<>])【】（）《》')
+                for ocrResItem in ocrRes
+            ]
             logger.info(characterNameList)
             ocrResBoxList = [ocrResItem.box for ocrResItem in ocrRes]
 
@@ -145,18 +172,21 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
                 """点击该行角色对应的服务器图标(点击角色名没有反应, 需点上移30px的图标)"""
                 tmp = self.O_SA_SELECT_SVR_CHARACTER_LIST
                 from copy import deepcopy
+
                 tmpClick = RuleClick(
                     roi_back=deepcopy(tmp.roi),
                     roi_front=[
                         tmp.roi[0] + ocrResBoxList[index][0][0],
                         tmp.roi[1] + ocrResBoxList[index][0][1],
                         ocrResBoxList[index][1][0] - ocrResBoxList[index][0][0],
-                        ocrResBoxList[index][2][1] - ocrResBoxList[index][1][1]],
-                    name="tmpClick"
+                        ocrResBoxList[index][2][1] - ocrResBoxList[index][1][1],
+                    ],
+                    name="tmpClick",
                 )
                 tmpClick.roi_front[1] -= 30
-                self.ui_click_until_disappear(tmpClick, stop=self.I_SA_CHECK_SELECT_SVR_2,
-                                              interval=3)
+                self.ui_click_until_disappear(
+                    tmpClick, stop=self.I_SA_CHECK_SELECT_SVR_2, interval=3
+                )
                 logger.info("character %s found,and clicked svr icon", characterName)
                 return True
 
@@ -181,7 +211,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         @rtype:
         """
         while 1:
-            if self.appear(self.I_SA_NETEASE_GAME_LOGO) and self.appear(self.I_SA_ACCOUNT_LOGIN_BTN):
+            if self.appear(self.I_SA_NETEASE_GAME_LOGO) and self.appear(
+                self.I_SA_ACCOUNT_LOGIN_BTN
+            ):
                 return
             if self.appear_then_click(self.I_SA_SWITCH_ACCOUNT_BTN, interval=1.5):
                 continue
@@ -201,27 +233,33 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
                 if self.appear(self.I_SA_ACCOUNT_DROP_DOWN_CLOSED):
                     if self.ocr_appear(self.O_SA_ACCOUNT_ACCOUNT_SELECTED):
                         return True
-                    self.ui_click_until_disappear(self.I_SA_ACCOUNT_DROP_DOWN_CLOSED,
-                                                  interval=1.5)
+                    self.ui_click_until_disappear(
+                        self.I_SA_ACCOUNT_DROP_DOWN_CLOSED, interval=1.5
+                    )
                     continue
 
                 # 账号列表已打开状态
-                ocrRes = self.O_SA_ACCOUNT_ACCOUNT_LIST.detect_and_ocr(self.device.image)
+                ocrRes = self.O_SA_ACCOUNT_ACCOUNT_LIST.detect_and_ocr(
+                    self.device.image
+                )
 
                 # 找到该账号
-                for index, ocr_account in enumerate([ocrResItem.ocr_text for ocrResItem in ocrRes]):
+                for index, ocr_account in enumerate(
+                    [ocrResItem.ocr_text for ocrResItem in ocrRes]
+                ):
                     if not accountInfo.is_account_alias(ocr_account):
                         continue
                     # if accountInfo.account in [ocrResItem.ocr_text for ocrResItem in ocrRes]:
                     #     index = [ocrResItem.ocr_text for ocrResItem in ocrRes].index(accountInfo.account)
                     ocrResBoxList = [ocrResItem.box for ocrResItem in ocrRes]
                     self.O_SA_ACCOUNT_ACCOUNT_LIST.area = [
-                        self.O_SA_ACCOUNT_ACCOUNT_LIST.roi[0] + ocrResBoxList[index][0][
-                            0],
-                        self.O_SA_ACCOUNT_ACCOUNT_LIST.roi[1] + ocrResBoxList[index][0][
-                            1],
+                        self.O_SA_ACCOUNT_ACCOUNT_LIST.roi[0]
+                        + ocrResBoxList[index][0][0],
+                        self.O_SA_ACCOUNT_ACCOUNT_LIST.roi[1]
+                        + ocrResBoxList[index][0][1],
                         ocrResBoxList[index][1][0] - ocrResBoxList[index][0][0],
-                        ocrResBoxList[index][2][1] - ocrResBoxList[index][1][1]]
+                        ocrResBoxList[index][2][1] - ocrResBoxList[index][1][1],
+                    ]
                     time.sleep(1)
                     self.click(self.O_SA_ACCOUNT_ACCOUNT_LIST)
                     logger.info("account [ %s ] found", accountInfo.account)
@@ -257,6 +295,30 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
     #         self.ui_click_until_disappear(self.I_SA_LOGIN_FORM_ANDROID, 1)
     #     return True
 
+    def _click_login_button(self) -> bool:
+        """点登录按钮直到进入苹果/安卓选择页; 点满上限仍无反应则放弃该账号。"""
+        for click_times in range(1, self.LOGIN_BTN_MAX_CLICK + 1):
+            self.screenshot()
+            if self.appear(self.I_SA_LOGIN_FORM_APPLE) or self.appear(
+                self.I_SA_LOGIN_FORM_ANDROID
+            ):
+                return True
+            if not self.appear(self.I_SA_ACCOUNT_LOGIN_BTN):
+                continue
+            self.click(self.I_SA_ACCOUNT_LOGIN_BTN)
+            logger.info(
+                'Click login button, times %s/%s', click_times, self.LOGIN_BTN_MAX_CLICK
+            )
+            time.sleep(1)
+        # 点满上限还是没进去, 账号视为登录失败, 交给上层记失败账号
+        logger.warning(
+            'Login button not working after %s clicks, give up this account',
+            self.LOGIN_BTN_MAX_CLICK,
+        )
+        # 清掉本按钮的点击记录, 免得累积到下个账号触发 GameTooManyClickError
+        self.device.click_record_remove(self.I_SA_ACCOUNT_LOGIN_BTN.name)
+        return False
+
     def login(self, accountInfo: AccountInfo) -> bool:
         """
 
@@ -268,8 +330,15 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         """
         self.screenshot()
         #
-        if not (self.appear(self.I_CHECK_LOGIN_FORM) or self.appear(self.I_SA_NETEASE_GAME_LOGO)):
-            logger.error("Unknown Page,%s %s Login Failed", accountInfo.character, accountInfo.svr)
+        if not (
+            self.appear(self.I_CHECK_LOGIN_FORM)
+            or self.appear(self.I_SA_NETEASE_GAME_LOGO)
+        ):
+            logger.error(
+                "Unknown Page,%s %s Login Failed",
+                accountInfo.character,
+                accountInfo.svr,
+            )
             return False
 
         #
@@ -280,22 +349,33 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         while 1:
             time.sleep(0.8)
             self.screenshot()
-            if self.ocr_appear_click(RestartAssets.O_CANCEL_UPDATE, interval=0.8):
+            if self.ocr_appear_click(
+                RestartAssets.O_CANCEL_UPDATE,
+                interval=0.8,
+            ):
                 logger.info('Cancel update new engine')
                 continue
             # 处于 选择服务器界面 直接点击空白区域退出该界面 进入切换账号流程
-            if self.appear(self.I_SA_CHECK_SELECT_SVR_1) or self.appear(self.I_SA_CHECK_SELECT_SVR_2):
+            if self.appear(self.I_SA_CHECK_SELECT_SVR_1) or self.appear(
+                self.I_SA_CHECK_SELECT_SVR_2
+            ):
                 self.click(self.I_SA_LOGIN_FORM_CANCEL_SVR_SELECT)
                 continue
 
             # 处于选择 苹果安卓界面
             if self.appear(self.I_SA_LOGIN_FORM_APPLE):
-                btn = self.I_SA_LOGIN_FORM_ANDROID if accountInfo.apple_or_android else self.I_SA_LOGIN_FORM_APPLE
+                btn = (
+                    self.I_SA_LOGIN_FORM_ANDROID
+                    if accountInfo.apple_or_android
+                    else self.I_SA_LOGIN_FORM_APPLE
+                )
                 self.ui_click_until_disappear(btn)
                 isAccountLogon = True
                 continue
             # 处于选择账号界面
-            if self.appear(self.I_SA_NETEASE_GAME_LOGO) and not self.appear(self.I_SA_LOGIN_FORM_APPLE):
+            if self.appear(self.I_SA_NETEASE_GAME_LOGO) and not self.appear(
+                self.I_SA_LOGIN_FORM_APPLE
+            ):
                 if not accountInfo.account:
                     logger.error("param account is None,cannot switch account")
                     return False
@@ -303,38 +383,57 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
                 if not self.ocr_appear(self.O_SA_ACCOUNT_ACCOUNT_SELECTED):
                     # 没有找到account
                     if not self.selectAccount(accountInfo):
-                        self.ui_click_until_disappear(self.C_SA_LOGIN_FORM_ACCOUNT_CLOSE_BTN,
-                                                      stop=self.I_SA_NETEASE_GAME_LOGO)
+                        self.ui_click_until_disappear(
+                            self.C_SA_LOGIN_FORM_ACCOUNT_CLOSE_BTN,
+                            stop=self.I_SA_NETEASE_GAME_LOGO,
+                        )
                         return False
                     # selectAccount 后更新图片
                     self.screenshot()
-                self.ui_click(self.I_SA_ACCOUNT_LOGIN_BTN, stop=self.I_SA_LOGIN_FORM_APPLE, interval=1)
+                if not self._click_login_button():
+                    return False
                 continue
             # 在用户中心界面
             if self.appear(self.I_SA_SWITCH_ACCOUNT_BTN):
                 # 如果当前已登录用户就是account
-                ocrRes = self.O_SA_LOGIN_FORM_USER_CENTER_ACCOUNT.ocr_single(self.device.image)
+                ocrRes = self.O_SA_LOGIN_FORM_USER_CENTER_ACCOUNT.ocr_single(
+                    self.device.image
+                )
                 # NOTE 由于邮箱账号@符号极易被误识别为其他,故对账号信息做预处理 便于比对
-                if (accountInfo.account is None) or accountInfo.account == "" or accountInfo.is_account_alias(ocrRes):
+                if (
+                    (accountInfo.account is None)
+                    or accountInfo.account == ""
+                    or accountInfo.is_account_alias(ocrRes)
+                ):
                     logger.info("current is the account we want:ocr result %s", ocrRes)
                     isAccountLogon = True
-                    self.ui_click_until_disappear(self.C_SA_LOGIN_FORM_USER_CENTER_CLOSE_BTN, interval=1,
-                                                  stop=self.I_SA_SWITCH_ACCOUNT_BTN)
+                    self.ui_click_until_disappear(
+                        self.C_SA_LOGIN_FORM_USER_CENTER_CLOSE_BTN,
+                        interval=1,
+                        stop=self.I_SA_SWITCH_ACCOUNT_BTN,
+                    )
                     continue
                 #
-                if self.ui_click(self.I_SA_SWITCH_ACCOUNT_BTN, self.I_SA_NETEASE_GAME_LOGO):
+                if self.ui_click(
+                    self.I_SA_SWITCH_ACCOUNT_BTN, self.I_SA_NETEASE_GAME_LOGO
+                ):
                     isAccountLogon = False
                     continue
                 continue
             # 在游戏登录界面 不在用户中心 不在切换账号界面
-            if not (self.appear(self.I_SA_NETEASE_GAME_LOGO) or self.appear(self.I_SA_SWITCH_ACCOUNT_BTN)):
+            if not (
+                self.appear(self.I_SA_NETEASE_GAME_LOGO)
+                or self.appear(self.I_SA_SWITCH_ACCOUNT_BTN)
+            ):
                 # 判断是否已经账号登录
                 if not isAccountLogon:
                     self.click(self.C_SA_LOGIN_FORM_USER_CENTER)
                     continue
 
                 # 已登录 查找对应角色
-                if not isCharacterSelected and self.switch_character(accountInfo.character):
+                if not isCharacterSelected and self.switch_character(
+                    accountInfo.character
+                ):
                     isCharacterSelected = True
                     continue
                 break
@@ -342,23 +441,38 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
 
         # 切换角色失败 /未找到该角色
         # 尝试使用 选择服务器方式
-        if isAccountLogon and not isCharacterSelected and accountInfo.svr is not None and accountInfo.svr != "":
+        if (
+            isAccountLogon
+            and not isCharacterSelected
+            and accountInfo.svr is not None
+            and accountInfo.svr != ""
+        ):
             logger.info("try to find character with svrName %s", accountInfo.svr)
             isCharacterSelected = self.switch_svr(accountInfo.svr)
         if isAccountLogon and isCharacterSelected:
             # 成功登录账号 找到角色
             # self.ui_click_until_disappear(self.C_SA_LOGIN_FORM_ENTER_GAME_BTN, stop=self.I_CHECK_LOGIN_FORM)
-            logger.info("character %s-%s account:%s %s login Success", accountInfo.character, accountInfo.svr,
-                        accountInfo.account,
-                        'Android' if accountInfo.apple_or_android else 'Apple')
+            logger.info(
+                "character %s-%s account:%s %s login Success",
+                accountInfo.character,
+                accountInfo.svr,
+                accountInfo.account,
+                'Android' if accountInfo.apple_or_android else 'Apple',
+            )
             return True
 
-        logger.error("character %s-%s account:%s %s login Failed", accountInfo.character, accountInfo.svr,
-                     accountInfo.account,
-                     'Android' if accountInfo.apple_or_android else 'Apple')
+        logger.error(
+            "character %s-%s account:%s %s login Failed",
+            accountInfo.character,
+            accountInfo.svr,
+            accountInfo.account,
+            'Android' if accountInfo.apple_or_android else 'Apple',
+        )
         return False
 
-    def ui_click_until_disappear(self, click, interval: float = 1, stop: RuleImage | RuleGif = None):
+    def ui_click_until_disappear(
+        self, click, interval: float = 1, stop: RuleImage | RuleGif = None
+    ):
         """
         重写原ui_click_until_disappear方法,增加stop参数
         点击一个按钮直到stop消失
@@ -369,7 +483,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         @type stop:
         @return:
         """
-        if (isinstance(click, RuleImage) or isinstance(click, RuleGif)) and (stop is None):
+        if (isinstance(click, RuleImage) or isinstance(click, RuleGif)) and (
+            stop is None
+        ):
             stop = click
         while 1:
             self.screenshot()
