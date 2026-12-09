@@ -15,8 +15,13 @@ def _open_pass_from_map(task) -> bool:
     这里先清弹窗，再持续尝试点横向“探索/牌中幻境”，直到战斗事件页出现。
     """
     deadline = time.time() + 30
+    # 导航器执行动作前已经截过图（maybe_screenshot），首次直接复用，
+    # 避免再等 0.3s 截图间隔。
+    first = True
     while time.time() < deadline:
-        task.screenshot()
+        if not first:
+            task.screenshot()
+        first = False
         if task.appear(ActivityShikigamiAssets.I_CLIMB_MODE_PASS):
             return True
         if task.appear_then_click(task.I_UI_CONFIRM, interval=0.8):
