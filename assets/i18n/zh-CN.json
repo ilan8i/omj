@@ -340,7 +340,7 @@
   "preset_number": "预设编号",
   "preset_name": "预设名称",
   "mode": "选择方式",
-  "AccountSwitch": "切换账号(多任务)",
+  "AccountSwitch": "切换账号",
   "Other Dungeons": "其他副本",
   "Guild Tasks": "寮任务",
   "account_switch_config": "账号切换配置",
