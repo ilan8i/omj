@@ -2,12 +2,15 @@
 # @author runhey
 # github https://github.com/runhey
 
+import re
+
 import onepush.core
 import yaml
 from onepush import get_notifier
 from onepush.core import Provider
 from onepush.exceptions import OnePushException
 from onepush.providers.custom import Custom
+from onepush.providers.wechatworkbot import WechatWorkBot
 from requests import Response
 from smtplib import SMTPResponseException
 
@@ -180,6 +183,53 @@ class Notifier:
             return False
 
         logger.info("Push notify success")
+        return True
+
+    def push_file(self, filename: str, content: bytes) -> bool:
+        """企业微信机器人推送文件。
+
+        先把内存字节上传为临时素材（3 天有效）拿 media_id，再发送 file 消息，
+        不落盘；其他渠道不支持文件，返回 False。
+        """
+        if not self.enable or self.provider_name is None or self.notifier is None:
+            return False
+        if not isinstance(self.notifier, WechatWorkBot):
+            logger.warning(f'Push file not supported for {self.provider_name}')
+            return False
+        try:
+            send_url = self.notifier._prepare_url(**self.config)
+            match = re.search(r'key=([0-9a-zA-Z_-]+)', send_url)
+            if not match:
+                logger.warning('Push file failed: webhook key not found')
+                return False
+            upload_url = (
+                'https://qyapi.weixin.qq.com/cgi-bin/webhook/upload_media'
+                f'?key={match.group(1)}&type=file'
+            )
+            upload_resp = self.notifier.request(
+                'post',
+                upload_url,
+                files={'media': (filename, content, 'application/octet-stream')},
+            )
+            media_id = ''
+            if isinstance(upload_resp, Response):
+                media_id = (upload_resp.json() or {}).get('media_id', '')
+            if not media_id:
+                logger.warning('Push file failed: no media_id in upload response')
+                return False
+            resp = self.notifier.request(
+                'post',
+                send_url,
+                json={'msgtype': 'file', 'file': {'media_id': media_id}},
+            )
+            if isinstance(resp, Response) and resp.status_code != 200:
+                logger.warning(f'Push file failed, HTTP {resp.status_code}')
+                return False
+        except Exception:
+            logger.exception('Push file failed')
+            return False
+
+        logger.info(f'Push file success: {filename}')
         return True
 
 
