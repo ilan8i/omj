@@ -41,18 +41,24 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DemonRetreatAssets, AbyssSha
         # 进入妖怪退治
         if not self.goto_demon_retreat():
             logger.warning("Failed to enter demon retreat")
-            if self.appear_then_click(self.I_DEMON_BACK_CHECK, interval=1):
-                pass
-            self.goto_page(page_main)
-            self.set_next_run(task='DemonRetreat', server=False, target=self.get_next_dt(datetime.now()))
-            raise TaskEnd
+            self._finish_unstarted_demon_retreat()
 
         # 首领退治界面右下角若可开启狭间，就点开它，然后照常进行本次首领退治
-        if cfg.process_manage.try_start_abyss_shadows and self.open_abyss_shadows():
-            logger.info('Abyss shadows opened, continue demon retreat')
+        if cfg.process_manage.try_start_abyss_shadows:
+            if self.open_abyss_shadows():
+                logger.info('Abyss shadows opened, continue demon retreat')
+        else:
+            self.screenshot()
+
+        # 仍能看到「开启」按钮说明尚未开启（或开启失败），直接退出避免误入战斗流程卡死
+        if self.appear(self.I_OPEN_ABYSS):
+            logger.warning("Demon retreat is not open (open button still visible), abort battle")
+            self._finish_unstarted_demon_retreat()
 
         # 首领退治战斗
         success = self.demon_retreat()
+        if success is None:
+            self._finish_unstarted_demon_retreat()
 
         # 战斗结束 回到寮信息界面 准备领取奖励
         # 先返回
@@ -166,14 +172,41 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DemonRetreatAssets, AbyssSha
                 break
         return False
 
-    def demon_retreat(self):
+    def _finish_unstarted_demon_retreat(self):
+        """未进入战斗时清理返回庭院并按失败间隔调度下次运行。"""
+        if self.appear_then_click(self.I_DEMON_BACK_CHECK, interval=1):
+            pass
+        self.goto_page(page_main)
+        self.set_next_run(task='DemonRetreat', server=False, target=self.get_next_dt(datetime.now()))
+        raise TaskEnd
+
+    def _is_gathering(self) -> bool:
+        """当前界面右上角是否处于集结中。"""
+        return bool(set(self.O_LATER_ENTER_CHECK.ocr(image=self.device.image)).intersection(set("集结")))
+
+    def demon_retreat(self) -> bool | None:
         cfg: DemonRetreat = self.config.demon_retreat
         logger.hr('demon retreat', 2)
 
+        # 刚开启或刚切入界面时短暂等待，确认是否出现「集结」或「退治」按钮
+        if not self._is_gathering() and not self.appear(self.I_ENTER_FIRE):
+            wait_timer = Timer(3).start()
+            while not wait_timer.reached():
+                sleep(0.5)
+                self.screenshot()
+                if self.appear(self.I_OPEN_ABYSS) or self._is_gathering() or self.appear(self.I_ENTER_FIRE):
+                    break
+
+        if self.appear(self.I_OPEN_ABYSS):
+            logger.warning("Demon retreat is not open (open button visible), abort battle")
+            return None
+
         # 来晚了直接进入战斗
-        if not set(self.O_LATER_ENTER_CHECK.ocr(image=self.device.image)).intersection(set("集结")):
+        if not self._is_gathering():
             logger.info("arrive later")
-            self.ui_click_until_disappear(self.I_ENTER_FIRE, interval=1)
+            if not self.ui_click_until_disappear(self.I_ENTER_FIRE, interval=1):
+                logger.warning("Enter fire button not found, demon retreat is not ready to enter")
+                return None
             self.device.stuck_record_add('BATTLE_STATUS_S')
             success = self.run_demon_battle(cfg.general_battle)
         else:
