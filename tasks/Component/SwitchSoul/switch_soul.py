@@ -226,10 +226,10 @@ class SwitchSoul(BaseTask, SwitchSoulAssets):
             # 获取当前分组名
             results = self.O_SS_GROUP_NAME.detect_and_ocr(self.device.image)
             text1 = [result.ocr_text for result in results]
-            # 判断当前分组有无目标分组
+            # 判断当前分组有无目标分组，兼容 OCR 将单个名称拆分成多个文本框的情况
             result = set(text1).intersection({groupName})
             # 有则跳出检测
-            if result and len(result) > 0:
+            if (result and len(result) > 0) or (groupName in "".join(text1)):
                 break
             self.swipe(self.S_SS_GROUP_SWIPE_DOWN)
             sleep(1.5)
@@ -263,10 +263,10 @@ class SwitchSoul(BaseTask, SwitchSoulAssets):
             # 获取当前阵容名
             results = self.O_SS_TEAM_NAME.detect_and_ocr(self.device.image)
             text1 = [result.ocr_text for result in results]
-            # 判断当前分组有无目标阵容
+            # 判断当前分组有无目标阵容，兼容 OCR 将单个名称拆分成多个文本框的情况
             result = set(text1).intersection({teamName})
             # 有则跳出检测
-            if result and len(result) > 0:
+            if (result and len(result) > 0) or (teamName in "".join(text1)):
                 break
             self.swipe(self.S_SS_TEAM_SWIPE_UP, 0.3)
         logger.info('Swipe up to find target team')

@@ -272,6 +272,15 @@ class BaseCor:
         keyword_l = keyword.lower()
         if keyword_l in concatenated_string.lower():
             result = [index for index, word in enumerate(strings) if keyword_l in word.lower()]
+            if not result and keyword:
+                start = concatenated_string.lower().find(keyword_l)
+                end = start + len(keyword)
+                pos = 0
+                for index, word in enumerate(strings):
+                    word_end = pos + len(word)
+                    if word_end > start and pos < end:
+                        result.append(index)
+                    pos = word_end
         else:
             result = None
 
