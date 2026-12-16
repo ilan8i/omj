@@ -1,6 +1,7 @@
 # This Python file uses the following encoding: utf-8
 import copy
 import os
+import re
 from typing import Optional, Union
 
 from deploy.logger import logger
@@ -95,6 +96,10 @@ class DeployConfig(ConfigModel):
         self.write()
         self.show_config()
 
+    @staticmethod
+    def _mask_secret(value) -> str:
+        return re.sub(r'(https?://)([^/@\s]+)@', r'\1***@', str(value))
+
     def show_config(self):
         logger.hr("Show deploy config", 1)
         for k, v in self.config.items():
@@ -102,7 +107,7 @@ class DeployConfig(ConfigModel):
                 continue
             if self.config_template[k] == v:
                 continue
-            logger.info(f"{k}: {v}")
+            logger.info(f"{k}: {self._mask_secret(v)}")
 
         logger.info(f"Rest of the configs are the same as default")
 
@@ -167,7 +172,7 @@ class DeployConfig(ConfigModel):
         command = command.replace(r"\\", "/").replace("\\", "/").replace('"', '"')
         if not output:
             command = command + ' >nul 2>nul'
-        logger.info(command)
+        logger.info(self._mask_secret(command))
         error_code = os.system(command)
         if error_code:
             if allow_failure:
@@ -185,7 +190,7 @@ class DeployConfig(ConfigModel):
         logger.hr("Update failed", 0)
         self.show_config()
         logger.info("")
-        logger.info(f"Last command: {command}")
+        logger.info(f"Last command: {self._mask_secret(command)}")
         logger.info(
             "Please check your deploy settings in config/deploy.yaml "
             "and re-open OMJ.exe"

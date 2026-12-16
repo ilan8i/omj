@@ -22,6 +22,32 @@ class GitManager(DeployConfig):
             logger.info(f'Removed file: {file}')
         except FileNotFoundError:
             logger.info(f'File not found: {file}')
+        except OSError as e:
+            logger.info(f'Failed to remove file {file}: {e}')
+
+    def clean_git_locks(self):
+        git_dir = './.git'
+        if not os.path.isdir(git_dir):
+            return
+        for lock_name in [
+            'config.lock',
+            'index.lock',
+            'HEAD.lock',
+            'FETCH_HEAD.lock',
+            'ORIG_HEAD.lock',
+            'packed-refs.lock',
+            'shallow.lock',
+        ]:
+            lock_path = os.path.join(git_dir, lock_name)
+            if os.path.exists(lock_path):
+                self.remove(lock_path)
+
+        refs_dir = os.path.join(git_dir, 'refs')
+        if os.path.isdir(refs_dir):
+            for root, _, files in os.walk(refs_dir):
+                for file in files:
+                    if file.endswith('.lock'):
+                        self.remove(os.path.join(root, file))
 
     def reuse_fetched_branch(self, repo, branch):
         """
@@ -79,6 +105,7 @@ class GitManager(DeployConfig):
             proxy='', ssl_verify=True, keep_changes=False
     ):
         logger.hr('Git Init', 1)
+        self.clean_git_locks()
         if not os.path.exists('./.git'):
             if not self.execute(f'"{self.git}" init', allow_failure=True):
                 self.remove('./.git/config')
@@ -104,19 +131,12 @@ class GitManager(DeployConfig):
             self.execute(f'"{self.git}" remote add {source} {repo}')
 
         logger.hr('Fetch Repository Branch', 1)
+        self.clean_git_locks()
         if not self.reuse_fetched_branch(repo=repo, branch=branch):
             self.execute(f'"{self.git}" fetch --no-tags {source} {branch}')
 
         logger.hr('Pull Repository Branch', 1)
-        # Remove git lock
-        for lock_file in [
-            './.git/index.lock',
-            './.git/HEAD.lock',
-            './.git/refs/heads/master.lock',
-        ]:
-            if os.path.exists(lock_file):
-                logger.info(f'Lock file {lock_file} exists, removing')
-                os.remove(lock_file)
+        self.clean_git_locks()
         if keep_changes:
             if self.has_local_changes():
                 if self.execute(f'"{self.git}" stash', allow_failure=True):
