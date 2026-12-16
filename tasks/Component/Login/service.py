@@ -107,12 +107,12 @@ class LoginService(BaseTask, RestartAssets, GameUiAssets):
                 continue
 
             # 进入登录页面后或点击超过一定次数不再处理登录动画逻辑
-            if self.appear(self.I_LOGIN_8, interval=0.6) or skip_click_mx_cnt <= 0:
+            if login_success or self.appear(self.I_LOGIN_8, interval=0.6) or skip_click_mx_cnt <= 0:
                 skip_login_animation = False
             if skip_login_animation:
                 if self.ocr_appear_click(self.O_LOGIN_ANIMATION_SKIP, interval=2.5):  # 点击跳过登录动画
                     continue
-                if self.click(self.C_LOGIN_ANIMATION_CENTER, interval=5):  # 点击屏幕中央触发跳过显示
+                if self.click(self.C_LOGIN_ANIMATION_CENTER, interval=5):  # 点击上方空白区触发跳过显示，避免误触庭院中央装饰
                     skip_click_mx_cnt -= 1
             if self.ocr_appear_click(
                 self.O_CANCEL_UPDATE,
