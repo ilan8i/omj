@@ -47,8 +47,8 @@
   {
     "itemName": "battle_main_to_records",
     "imageName": "as_battle_main_to_records.png",
-    "roiFront": "957,586,35,34",
-    "roiBack": "670,522,439,157",
+    "roiFront": "1018,564,34,37",
+    "roiBack": "674,514,437,182",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "从main进入到式神录"

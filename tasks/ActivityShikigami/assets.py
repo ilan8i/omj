@@ -118,7 +118,7 @@ class ActivityShikigamiAssets:
 	# boss界面标志 
 	I_CHECK_BATTLE_BOSS = RuleImage(roi_front=(151,18,129,46), roi_back=(141,0,151,85), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_check_battle_boss.png")
 	# 从main进入到式神录 
-	I_BATTLE_MAIN_TO_RECORDS = RuleImage(roi_front=(957,586,35,34), roi_back=(670,522,439,157), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_battle_main_to_records.png")
+	I_BATTLE_MAIN_TO_RECORDS = RuleImage(roi_front=(1018,564,34,37), roi_back=(674,514,437,182), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_battle_main_to_records.png")
 	# 进入门票活动的按钮 
 	I_AS_TO_PASS = RuleImage(roi_front=(89,117,93,27), roi_back=(4,107,286,368), threshold=0.65, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_as_to_pass.png")
 	# 确认跳过 
