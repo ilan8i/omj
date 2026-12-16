@@ -196,5 +196,14 @@
     "method": "Template matching",
     "threshold": 0.8,
     "description": "小白弹窗"
+  },
+  {
+    "itemName": "d_equip_all",
+    "imageName": "duel_d_equip_all.png",
+    "roiFront": "689,419,132,39",
+    "roiBack": "633,377,238,119",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "一键装备"
   }
 ]

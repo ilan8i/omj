@@ -117,11 +117,17 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
             self.screenshot()
             if self.is_battle_end() or self.is_in_real_battle():
                 break
-            # 战斗按钮
-            self.ui_click_until_disappear(self.I_D_BATTLE, interval=1.2)
-            self.ui_click_until_disappear(self.I_D_BATTLE2, interval=1.2)
+            # 阴阳术未装备提示弹窗优先级最高，避免被半透明遮罩下的战斗按钮阻塞
+            if self.ui_click_until_disappear(self.I_D_EQUIP_ALL, interval=1.2):
+                continue
+            # 单次点击后回到主循环，确保弹出提示窗时能及时处理
+            if self.appear_then_click(self.I_D_BATTLE, interval=1.2):
+                continue
+            if self.appear_then_click(self.I_D_BATTLE2, interval=1.2):
+                continue
             # 战斗带保护的按钮
-            self.ui_click_until_disappear(self.I_D_BATTLE_PROTECT, interval=1.2)
+            if self.appear_then_click(self.I_D_BATTLE_PROTECT, interval=1.2):
+                continue
 
     def battle_prepare(self):
         """选式神准备斗技阶段"""
@@ -245,6 +251,14 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
         :return: 当前斗技分数
         """
         self.maybe_screenshot(skip_screenshot)
+        # 等待斗技界面动画结束且 I_D_HELP 完全显示后再判定
+        sleep(1)
+        help_timer = Timer(5).start()
+        while not help_timer.reached():
+            self.screenshot()
+            if self.appear(self.I_D_HELP):
+                break
+            sleep(0.2)
         score = self.current_score
         self.is_celeb = False
         if self.appear(self.I_D_CELEB_STAR) or self.appear(self.I_D_CELEB_HONOR):
