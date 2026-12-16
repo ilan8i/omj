@@ -73,10 +73,10 @@
   },
   {
     "itemName": "boss_damage",
-    "roiFront": "50,110,300,50",
-    "roiBack": "50,110,300,50",
+    "roiFront": "952,111,270,50",
+    "roiBack": "952,111,270,50",
     "mode": "Digit",
-    "method": "Default",
+    "method": "CF_HSV(0980B4,1ED2FF)",
     "keyword": "",
     "description": "首领战累计伤害"
   }

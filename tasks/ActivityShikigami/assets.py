@@ -92,7 +92,7 @@ class ActivityShikigamiAssets:
 	# 进入100体活动标识 
 	O_ENTER_AP100 = RuleOcr(roi=(67,99,100,359), area=(67,99,100,359), mode="Full", method="Default", keyword="刹那试炼", name="enter_ap100")
 	# 首领战累计伤害 
-	O_BOSS_DAMAGE = RuleOcr(roi=(50,110,300,50), area=(50,110,300,50), mode="Digit", method="Default", keyword="", name="boss_damage")
+	O_BOSS_DAMAGE = RuleOcr(roi=(952,111,270,50), area=(952,111,270,50), mode="Digit", method="CF_HSV(0980B4,1ED2FF)", keyword="", name="boss_damage")
 
 
 	# Ocr Rule Assets
@@ -112,9 +112,9 @@ class ActivityShikigamiAssets:
 	# 右上跳过按钮 
 	I_SKIP_BUTTON = RuleImage(roi_front=(1159,37,51,22), roi_back=(1141,27,86,43), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_skip_button.png")
 	# 进入主要的战斗界面 
-	I_TO_BATTLE_MAIN = RuleImage(roi_front=(295,295,31,63), roi_back=(242,183,98,190), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_main.png")
+	I_TO_BATTLE_MAIN = RuleImage(roi_front=(259,221,27,36), roi_back=(210,142,141,228), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_main.png")
 	# 点击进入boss战斗页面 
-	I_TO_BATTLE_BOSS = RuleImage(roi_front=(973,240,31,67), roi_back=(907,189,180,331), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_boss.png")
+	I_TO_BATTLE_BOSS = RuleImage(roi_front=(968,258,33,33), roi_back=(907,189,180,331), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_boss.png")
 	# boss界面标志 
 	I_CHECK_BATTLE_BOSS = RuleImage(roi_front=(151,18,129,46), roi_back=(141,0,151,85), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_check_battle_boss.png")
 	# 从main进入到式神录 
@@ -134,7 +134,7 @@ class ActivityShikigamiAssets:
 	# 关闭眼睛按钮 
 	I_AS_CLOSE_EYE = RuleImage(roi_front=(1197,297,63,57), roi_back=(1146,253,134,217), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_as_close_eye.png")
 	# 活动主界面进入体力爬塔标志 
-	I_TO_BATTLE_AP = RuleImage(roi_front=(245,490,31,62), roi_back=(197,361,88,234), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_ap.png")
+	I_TO_BATTLE_AP = RuleImage(roi_front=(206,402,38,64), roi_back=(155,378,174,212), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_ap.png")
 	# 活动中转界面进入战斗界面 
 	I_MAP_GOTO_BATTLE = RuleImage(roi_front=(71,93,99,36), roi_back=(71,93,99,36), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_map_goto_battle.png")
 
