@@ -27,7 +27,8 @@ class Special(Buy, MallNavbar):
             return
         # 向下滑找到购买的物品
         totem_bought, medium_bought, low_bought = False, False, False
-        while 1:
+        swipe_count, max_swipes = 0, 10
+        while swipe_count < max_swipes:
             self.screenshot()
             if not totem_bought and self.appear(self.I_SP_BUY_TOTEM):
                 self._special_totom(con.totem_pass)
@@ -48,6 +49,7 @@ class Special(Buy, MallNavbar):
                 break
 
             if self.swipe(self.S_SP_DOWN, interval=2):
+                swipe_count += 1
                 time.sleep(2)
 
     def _special_totom(self, totem_pass: bool):
@@ -73,9 +75,10 @@ class Special(Buy, MallNavbar):
         self.buy_more(self.I_SP_BUY_TOTEM)
         time.sleep(1)
 
-    def _swipe_until_appear(self, target: RuleImage) -> bool:
+    def _swipe_until_appear(self, target: RuleImage, max_swipes: int = 8) -> bool:
         """向下滑动直到目标商品出现在画面中。"""
-        while 1:
+        swipe_count = 0
+        while swipe_count < max_swipes:
             self.screenshot()
             if self.appear(target):
                 return True
@@ -83,7 +86,10 @@ class Special(Buy, MallNavbar):
                 logger.warning(f'{target.name} not found after swipe to bottom')
                 return False
             if self.swipe(self.S_SP_DOWN, interval=2):
+                swipe_count += 1
                 time.sleep(2)
+        logger.warning(f'{target.name} not found after {max_swipes} swipes')
+        return False
 
     def _buy_special_discs(self, target: RuleImage, buy_number: int, label: str):
         """分批购买式盘，每批前确保目标滑入视野，遇上限则视为完成。"""
@@ -104,6 +110,8 @@ class Special(Buy, MallNavbar):
         if buy_number % buy_max:
             rounds.append(buy_number % buy_max)
         for batch in rounds:
+            # 防止多批次购买累计 sp_down 点击记录触发 GameTooManyClickError
+            self.device.click_record_clear()
             if not self._swipe_until_appear(target):
                 return
             ret = self.buy_more(target) if batch is None else self.buy_more(target, batch)
