@@ -100,6 +100,8 @@ class BattleSceneType(str, Enum):
 class CourtyardAffairType(str, Enum):
     CUSTOM_COURTYARD_AFFAIR_DEFAULT = 'custom_courtyard_affair_default'  # 默认
     CUSTOM_COURTYARD_AFFAIR_1 = 'custom_courtyard_affair_1'  # 龙仪星引
+    CUSTOM_COURTYARD_AFFAIR_2 = 'custom_courtyard_affair_2'  # 泼黛烟蓝
+    CUSTOM_COURTYARD_AFFAIR_3 = 'custom_courtyard_affair_3'  # 金弓启明
 
 
 class CostumeConfig(BaseModel):
