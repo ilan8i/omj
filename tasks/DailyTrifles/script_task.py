@@ -265,8 +265,24 @@ class ScriptTask(GameUi, Summon, DailyTriflesAssets):
         :param donate_btn: 赠与按钮
         :return: 捐赠是否成功(点击了捐赠/确定/识别到已满都认为成功)
         """
-        timeout_timer = Timer(3).start()
-        donated = False  # 判断是否已执行捐赠
+        timeout_timer = Timer(4).start()
+        donated = False  # 判断是否至少成功执行过一次捐赠
+        donate_count = 0
+        max_donate_count = 4
+
+        def _refresh_target_roi() -> bool:
+            new_roi = self.find_target_name(name)
+            if new_roi is None:
+                logger.warning(f'{name} disappeared after donation, skip')
+                return False
+            # 更新三个按钮的 ROI（被赠与方赠满后可能会下沉到最后）
+            new_roi_back = [new_roi[0] - 5, new_roi[1] - 15, 850, 90]
+            donate_btn.roi_back = new_roi_back
+            self.I_DT_GW_FULL.roi_back = new_roi_back
+            self.I_DT_GW_INSUFFICIENT.roi_back = new_roi_back
+            logger.info(f"Updated ROI after donation attempt: {new_roi_back}")
+            return True
+
         while not timeout_timer.reached():
             self.screenshot()
             if self.appear(self.I_DT_GW_SEARCH_EMPTY):
@@ -274,45 +290,57 @@ class ScriptTask(GameUi, Summon, DailyTriflesAssets):
                 if self.config.daily_trifles.guild_donate.notify_enable:
                     self.config.notifier.push(title='好友搜索失败', content=f'{name} 搜索失败, 没有搜索到对应用户, 无法捐赠')
                 return False
-            if not donated and self.appear_then_click(donate_btn, interval=2.5):
-                timeout_timer.reset()
-                # 点击后，等待所有弹窗消失（确认、奖励），然后重新定位
-                post_click_timeout = Timer(3).start()
-                while not post_click_timeout.reached():
-                    self.screenshot()
-                    # 处理确认弹窗
-                    if self.appear(self.I_UI_CONFIRM, interval=0.6):
-                        self.ui_get_reward(self.I_UI_CONFIRM, click_interval=1.5)
-                        donated = True
-                    # 如果没有弹窗了，退出子循环
-                    if not self.appear(self.I_UI_REWARD) and not self.appear(self.I_UI_REWARD):
-                        break
-                if donated:
-                    # 处理了弹窗，视为捐赠成功
-                    logger.info(f'Donate success for {name}!')
-                    return True
-                else:
-                    # 子循环结束后，重新定位目标行（因为如果被搜索到的玩家有多个，被赠与方被赠送满了就会下沉到最后位置）
-                    new_roi = self.find_target_name(name)
-                    if new_roi is None:
-                        logger.warning(f'{name} disappeared after donation, skip')
-                        return False
-                    # 更新三个按钮的 ROI
-                    new_roi_back = [new_roi[0] - 5, new_roi[1] - 15, 850, 90]
-                    donate_btn.roi_back = new_roi_back
-                    self.I_DT_GW_FULL.roi_back = new_roi_back
-                    self.I_DT_GW_INSUFFICIENT.roi_back = new_roi_back
-                    logger.info(f"Updated ROI after donation attempt: {new_roi_back}")
-                    continue
-
             if self.appear(self.I_DT_GW_INSUFFICIENT, interval=0.6):
                 logger.warning('Not enough fragment to donate, skip')
                 if self.config.daily_trifles.guild_donate.notify_enable:
                     self.config.notifier.push(title='捐赠碎片不足', content=f'捐给{name}的碎片不足, 请上线查看')
                 return False
             if self.appear(self.I_DT_GW_FULL, interval=0.6):
-                logger.info(f'Donate success!')
+                logger.info(f'Donate success for {name}!')
+                return True
+
+            if self.appear(self.I_UI_CONFIRM, interval=0.6):
+                self.ui_get_reward(self.I_UI_CONFIRM, click_interval=1.5)
                 donated = True
+                donate_count += 1
+                if donate_count >= max_donate_count:
+                    logger.info(f'Donate success for {name}! (count={donate_count})')
+                    return True
+                if not _refresh_target_roi():
+                    return donated
+                timeout_timer.reset()
+                continue
+
+            if donate_count < max_donate_count and self.appear_then_click(donate_btn, interval=1.5):
+                timeout_timer.reset()
+                this_round_donated = False
+                # 点击后等待确认/奖励弹窗出现并处理完，再重新定位
+                post_click_timeout = Timer(2.5).start()
+                while not post_click_timeout.reached():
+                    self.screenshot()
+                    if self.appear(self.I_UI_CONFIRM, interval=0.6):
+                        self.ui_get_reward(self.I_UI_CONFIRM, click_interval=1.5)
+                        this_round_donated = True
+                        donated = True
+                        post_click_timeout.reset()
+                        continue
+                    if self.appear(self.I_UI_REWARD):
+                        self.ui_reward_appear_click()
+                        post_click_timeout.reset()
+                        continue
+                    if this_round_donated:
+                        break
+                    if self.appear(self.I_DT_GW_INSUFFICIENT) or self.appear(self.I_DT_GW_FULL):
+                        break
+                if this_round_donated:
+                    donate_count += 1
+                    if donate_count >= max_donate_count:
+                        logger.info(f'Donate success for {name}! (count={donate_count})')
+                        return True
+                if not _refresh_target_roi():
+                    return donated
+                timeout_timer.reset()
+                continue
         return donated
 
     def find_target_name(self, name) -> List[int]:
