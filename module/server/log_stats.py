@@ -98,8 +98,7 @@ class LogStatsParser:
                 continue
 
             if self._is_battle_boundary(line):
-                if not self._six_realms_active:
-                    self._handle_battle_boundary()
+                self._handle_battle_boundary()
                 index += 1
                 continue
 
@@ -207,27 +206,22 @@ class LogStatsParser:
         self._pending_task_name = None
 
     def _handle_equal_boundary(self, title: str) -> bool:
+        """六道之门副本开始（月之海/孔雀国/净佛刹每轮运行起始的等号标题）。
+
+        该边界只标记一轮副本的开始并开始/切换子任务计时，不再把整轮副本当成一次战斗；
+        战斗次数统一由 `GENERAL BATTLE START` 边界统计。
+        """
         if not self._six_realms_active:
             return False
 
         task_name = self._format_six_realms_task_name(title)
-        if self._active_task is None:
-            self._active_task = TaskRunState(
-                name=task_name,
-                start_time=self._six_realms_last_time,
-                last_time=self._six_realms_last_time,
-            )
-        elif self._normalize_title(self._active_task.name) != self._normalize_title(task_name):
-            self._close_active_battle()
-            self._close_active_task()
-            self._active_task = TaskRunState(
-                name=task_name,
-                start_time=self._six_realms_last_time,
-                last_time=self._six_realms_last_time,
-            )
-
         self._close_active_battle()
-        self._pending_battle_start = True
+        self._close_active_task()
+        self._active_task = TaskRunState(
+            name=task_name,
+            start_time=self._six_realms_last_time,
+            last_time=self._six_realms_last_time,
+        )
         return True
 
     def _reset_six_realms_state(self) -> None:
