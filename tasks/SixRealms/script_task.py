@@ -44,7 +44,7 @@ class ScriptTask(GameUi, SwitchSoul):
                 break
             match _config.six_realms_gate.six_realms_type:
                 case SixRealmsType.MOON_SEA:
-                    self.switch_current_soul(_config.switch_soul_config)
+                    self.switch_current_soul(_config.ms_switch_soul_conf)
                     self.moon_sea.run()
                 case SixRealmsType.PEACOCK_KINGDOM:
                     self.switch_current_soul(_config.pk_switch_soul_conf)

@@ -388,6 +388,7 @@
   "costume_battle_scene_default": "默认",
   "costume_battle_scene_1": "鎏金圣域",
   "PureBuddha": "净佛刹茨木",
+  "ms_switch_soul_conf": "月之海御魂切换",
   "pb_switch_soul_conf": "净佛刹御魂切换",
   "pb_mistery_imitate_enable": "净佛刹仿造与小怪红标",
   "pb_mistery_imitate_enable_help": "开启后在净佛刹神秘之屿遇到仿造按钮时自动仿造「大妖威势」，并在混沌精英战与鏖战开局自动点击一次中间小怪红标；关闭则跳过仿造且不点击红标。",

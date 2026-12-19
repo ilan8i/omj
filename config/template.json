@@ -864,7 +864,7 @@
       "six_realms_type": "MoonSea",
       "pb_mistery_imitate_enable": true
     },
-    "switch_soul_config": {
+    "ms_switch_soul_conf": {
       "enable": false,
       "switch_group_team": "-1,-1",
       "enable_switch_by_name": false,

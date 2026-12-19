@@ -5,7 +5,7 @@ from datetime import timedelta, time
 
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from tasks.Component.config_scheduler import Scheduler
 from tasks.Component.config_base import ConfigBase, Time
@@ -37,7 +37,19 @@ class SixRealmsGate(BaseModel):
 class SixRealms(ConfigBase):
     scheduler: Scheduler = Field(default_factory=Scheduler)
     six_realms_gate: SixRealmsGate = Field(default_factory=SixRealmsGate)
-    switch_soul_config: SwitchSoulConfig = Field(default_factory=SwitchSoulConfig)
+    ms_switch_soul_conf: SwitchSoulConfig = Field(default_factory=SwitchSoulConfig)
     pk_switch_soul_conf: SwitchSoulConfig = Field(default_factory=SwitchSoulConfig)
     pb_switch_soul_conf: SwitchSoulConfig = Field(default_factory=SwitchSoulConfig)
+
+    @model_validator(mode='before')
+    @classmethod
+    def migrate_legacy_switch_soul_config(cls, data):
+        """兼容旧配置：月之海御魂切换原先使用通用字段名 switch_soul_config。"""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        legacy = data.pop('switch_soul_config', None)
+        if legacy is not None and 'ms_switch_soul_conf' not in data:
+            data['ms_switch_soul_conf'] = legacy
+        return data
 
