@@ -7,7 +7,7 @@ from time import sleep
 
 from module.base.timer import Timer
 from module.logger import logger
-from module.exception import RequestHumanTakeover, TaskEnd
+from module.exception import GamePageUnknownError, RequestHumanTakeover, TaskEnd
 from tasks.Component.SwitchAccount.switch_account import SwitchAccount
 from tasks.EvoZone.config import Layer, KirinType
 from tasks.EvoZone.script_task import ScriptTask as EvoZoneScriptTask
@@ -615,8 +615,16 @@ class ScriptTask(
             and start_evozone > 0
             and self.daily_window
         ):
-            self.run_courtyard_affairs()
-            self.goto_page(page_main)
+            try:
+                self.run_courtyard_affairs()
+                self.goto_page(page_main)
+            except GamePageUnknownError:
+                logger.warning('Courtyard affairs return failed, click left area to close popup')
+                for _ in range(3):
+                    self.click(random_click(ltrb=(True, False, False, False)))
+                    sleep(0.5)
+                self.device.click_record_clear()
+                self.goto_page(page_main)
 
         # 商店签到
         if (
