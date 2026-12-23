@@ -1,8 +1,8 @@
 [
   {
-    "itemName": "version_reward_popup_close",
-    "roiFront": "450,620,624,91",
-    "roiBack": "450,620,624,91",
-    "description": "战斗结束后活动奖励弹窗底部安全点击区（避开中央卡片）"
+    "itemName": "version_shop_popup_close",
+    "roiFront": "1061,82,54,52",
+    "roiBack": "1055,82,60,60",
+    "description": "活动商店弹窗右上角 X 关闭按钮"
   }
 ]

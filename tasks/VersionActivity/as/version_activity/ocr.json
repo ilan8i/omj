@@ -7,5 +7,14 @@
     "method": "Default",
     "keyword": "",
     "description": "版本活动剩余票数"
+  },
+  {
+    "itemName": "version_popup_blank_close",
+    "roiFront": "500,625,290,88",
+    "roiBack": "500,625,290,88",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "空白处关闭",
+    "description": "全屏弹窗底部「点击空白处关闭」提示（通用空白处关闭类弹窗）"
   }
 ]

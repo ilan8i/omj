@@ -78,8 +78,8 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
 
     def run(self):
         self.count = 0
-        # 导航遇到未知页时优先尝试关闭活动专属全屏奖励弹窗
-        self.navigator.add_unknown_closer(pages.dismiss_version_reward_popup)
+        # 导航遇到未知页时优先尝试关闭活动专属弹窗（奖励 / 商店）
+        self.navigator.add_unknown_closer(pages.dismiss_version_popups)
         self.switch_soul()
         try:
             self.run_version_activity()
@@ -87,9 +87,9 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
             logger.info(f'VersionActivity finished this run: {type(e).__name__}')
         self.finish_activity_task()
 
-    def dismiss_reward_popup(self) -> bool:
-        """关闭战斗结束后可能弹出的活动奖励弹窗（支持连弹）。"""
-        return pages.dismiss_version_reward_popup(self)
+    def dismiss_popups(self) -> bool:
+        """关闭战斗结束后可能弹出的活动弹窗（奖励 / 商店，支持连弹）。"""
+        return pages.dismiss_version_popups(self)
 
     def switch_soul(self):
         """按配置在式神录切换御魂。
@@ -114,8 +114,8 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
         self.goto_page(pages.page_version_battle)
         first_battle = True
         while True:
-            # 战斗结束后偶尔会弹出全屏奖励弹窗，先清掉再判断次数/识别页面
-            self.dismiss_reward_popup()
+            # 战斗结束后偶尔会弹出全屏奖励/商店弹窗，先清掉再判断次数/识别页面
+            self.dismiss_popups()
             self.update_status()
             # 上一场打完会回到战斗准备界面；若被挤到别处（结算/奖励页）由导航器带回
             self.goto_page(pages.page_version_battle)
@@ -132,7 +132,7 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
 
     def finish_activity_task(self):
         """回到庭院，按配置整理御魂，并安排下次运行。"""
-        self.dismiss_reward_popup()
+        self.dismiss_popups()
         self.goto_page(page_main)
         if self.conf.version_activity_config.active_souls_clean:
             self.set_next_run(
@@ -149,8 +149,8 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
         config: GeneralBattleConfig,
         exit_matcher: ExitMatcher | None,
     ) -> BattleAction:
-        """战斗结算等待退出识别期间，先处理可能弹出的活动奖励弹窗。"""
-        if self.dismiss_reward_popup():
+        """战斗结算等待退出识别期间，先处理可能弹出的活动奖励/商店弹窗。"""
+        if self.dismiss_popups():
             # 弹窗遮挡期间不能按结算超时提前退出，重置等待计时继续识别退出条件
             context.reward_no_battle_ts = None
             return BattleAction.CONTINUE
@@ -189,8 +189,8 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
         if value is not None:
             logger.info(f'VersionActivity remaining tickets: {value}')
             return value
-        # 页面刷新/动画/奖励弹窗遮挡时可能暂时读不到，先尝试关弹窗再确认一次
-        self.dismiss_reward_popup()
+        # 页面刷新/动画/弹窗遮挡时可能暂时读不到，先尝试关弹窗再确认一次
+        self.dismiss_popups()
         time.sleep(0.3)
         value = self._read_remaining_times_once()
         if value is None:
@@ -203,7 +203,7 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
 
     def enter_version_battle(self):
         """在战斗准备界面确认还有次数后点击挑战，并等待进入战斗。"""
-        self.dismiss_reward_popup()
+        self.dismiss_popups()
         self.screenshot()
         if not self.appear(self.I_VERSION_BATTLE):
             raise GameStuckError('VersionActivity challenge page is not visible')
@@ -211,7 +211,7 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
         if remaining == 0:
             logger.info('VersionActivity remaining tickets is 0')
             raise LimitCountOut
-        self.dismiss_reward_popup()
+        self.dismiss_popups()
         if not self.appear_then_click(self.I_VERSION_CHALLENGE, interval=1):
             raise GameStuckError(
                 'VersionActivity challenge button is not visible or click was blocked'

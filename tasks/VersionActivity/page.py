@@ -46,26 +46,49 @@ page_version_battle.connect(
 )
 
 
-# 活动奖励弹窗最大连续关闭次数，避免识别异常时死循环
-MAX_REWARD_POPUP_CLOSE = 5
+# 活动弹窗最大连续关闭次数，避免识别异常时死循环
+MAX_VERSION_POPUP_CLOSE = 8
 
 
-def dismiss_version_reward_popup(task, max_times: int = MAX_REWARD_POPUP_CLOSE) -> bool:
-    """关闭战斗结束后偶尔弹出的活动专属全屏「获得奖励」弹窗。
+def _blank_close_hint_visible(task) -> bool:
+    """静默识别底部「点击空白处关闭」提示，兼容获得奖励/放置收益提升等全屏弹窗。"""
+    rule = VersionActivityAssets.O_VERSION_POPUP_BLANK_CLOSE
+    text = ''.join(str(rule.ocr(task.device.image, log=False) or '').split())
+    return rule.keyword in text
 
-    :param task: 任意带 `screenshot` / `appear` / `click` 的任务实例
+
+def dismiss_version_popups(task, max_times: int = MAX_VERSION_POPUP_CLOSE) -> bool:
+    """关闭战斗结束后可能弹出的活动专属弹窗（空白处关闭类 / 商店弹窗，支持连弹）。
+
+    :param task: 任意带 `screenshot` / `appear` / `click` / `appear_then_click` 的任务实例
     :param max_times: 连续弹出时最多点击关闭的次数
-    :return: 本次是否至少点击过一次关闭区域
+    :return: 本次是否至少处理过一个弹窗
     """
     closed = False
+    confirm_pending = False
     for _ in range(max_times):
         task.screenshot()
-        if not task.appear(VersionActivityAssets.I_VERSION_REWARD_POPUP):
-            break
-        logger.info("VersionActivity reward popup detected, click blank area to close")
-        task.click(VersionActivityAssets.C_VERSION_REWARD_POPUP_CLOSE)
-        closed = True
-        time.sleep(0.5)
+        if confirm_pending and task.appear(GlobalGameAssets.I_UI_CONFIRM):
+            logger.info("VersionActivity shop leave confirm detected, click confirm")
+            task.appear_then_click(GlobalGameAssets.I_UI_CONFIRM)
+            confirm_pending = False
+            closed = True
+            time.sleep(0.5)
+            continue
+        if task.appear(VersionActivityAssets.I_VERSION_SHOP_POPUP):
+            logger.info("VersionActivity shop popup detected, click close button")
+            task.click(VersionActivityAssets.C_VERSION_SHOP_POPUP_CLOSE)
+            confirm_pending = True
+            closed = True
+            time.sleep(0.5)
+            continue
+        if _blank_close_hint_visible(task):
+            logger.info("VersionActivity blank-close popup detected, click hint area to close")
+            task.click(VersionActivityAssets.O_VERSION_POPUP_BLANK_CLOSE)
+            closed = True
+            time.sleep(0.5)
+            continue
+        break
     return closed
 
 

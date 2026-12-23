@@ -12,8 +12,8 @@ class VersionActivityAssets:
 
 
 	# Click Rule Assets
-	# 战斗结束后活动奖励弹窗底部安全点击区（避开中央卡片）
-	C_VERSION_REWARD_POPUP_CLOSE = RuleClick(roi_front=(450,620,624,91), roi_back=(450,620,624,91), name="version_reward_popup_close")
+	# 活动商店弹窗右上角 X 关闭按钮
+	C_VERSION_SHOP_POPUP_CLOSE = RuleClick(roi_front=(1061,82,54,52), roi_back=(1055,82,60,60), name="version_shop_popup_close")
 
 
 	# Image Rule Assets
@@ -27,12 +27,14 @@ class VersionActivityAssets:
 	I_VERSION_BATTLE = RuleImage(roi_front=(153,15,134,43), roi_back=(130,6,198,68), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_battle.png")
 	# 战斗准备界面「挑战」按钮 
 	I_VERSION_CHALLENGE = RuleImage(roi_front=(1144,594,78,43), roi_back=(1111,571,139,111), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_challenge.png")
-	# 战斗结束后活动专属全屏奖励弹窗标志（获得奖励标题） 
-	I_VERSION_REWARD_POPUP = RuleImage(roi_front=(658,94,160,84), roi_back=(430,60,440,120), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_reward_popup.png")
+	# 战斗结束后活动专属商店弹窗标志（商店标题） 
+	I_VERSION_SHOP_POPUP = RuleImage(roi_front=(615,78,105,58), roi_back=(570,55,195,110), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_shop_popup.png")
 
 
 	# Ocr Rule Assets
 	# 版本活动剩余票数 
 	O_VERSION_REMAIN_TIMES = RuleOcr(roi=(904,25,95,29), area=(904,25,95,29), mode="Single", method="Default", keyword="", name="version_remain_times")
+	# 全屏弹窗底部「点击空白处关闭」提示（通用空白处关闭类弹窗） 
+	O_VERSION_POPUP_BLANK_CLOSE = RuleOcr(roi=(500,625,290,88), area=(500,625,290,88), mode="Single", method="Default", keyword="空白处关闭", name="version_popup_blank_close")
 
 
