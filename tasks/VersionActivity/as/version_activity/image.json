@@ -6,7 +6,7 @@
     "roiBack": "1115,100,165,490",
     "method": "Template matching",
     "threshold": 0.8,
-    "description": "version_entry"
+    "description": "庭院右侧活动栏本期活动入口图标"
   },
   {
     "itemName": "version_lobby",
@@ -15,16 +15,16 @@
     "roiBack": "137,7,178,71",
     "method": "Template matching",
     "threshold": 0.8,
-    "description": "version_lobby"
+    "description": "活动主界面标志"
   },
   {
     "itemName": "version_enter_battle",
     "imageName": "version_enter_battle.png",
-    "roiFront": "906,357,29,53",
-    "roiBack": "906,357,29,53",
+    "roiFront": "347,210,34,62",
+    "roiBack": "347,210,34,62",
     "method": "Template matching",
     "threshold": 0.8,
-    "description": "version_enter_battle"
+    "description": "活动主界面「巡回演出」入口按钮"
   },
   {
     "itemName": "version_battle",
@@ -33,7 +33,7 @@
     "roiBack": "130,6,198,68",
     "method": "Template matching",
     "threshold": 0.8,
-    "description": "version_battle"
+    "description": "战斗准备界面标志"
   },
   {
     "itemName": "version_challenge",
@@ -42,6 +42,15 @@
     "roiBack": "1111,571,139,111",
     "method": "Template matching",
     "threshold": 0.8,
-    "description": "version_challenge"
+    "description": "战斗准备界面「挑战」按钮"
+  },
+  {
+    "itemName": "version_reward_popup",
+    "imageName": "version_reward_popup.png",
+    "roiFront": "658,94,160,84",
+    "roiBack": "430,60,440,120",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "战斗结束后活动专属全屏奖励弹窗标志（获得奖励标题）"
   }
 ]

@@ -11,21 +11,28 @@ from module.atom.list import RuleList
 class VersionActivityAssets: 
 
 
+	# Click Rule Assets
+	# 战斗结束后活动奖励弹窗底部安全点击区（避开中央卡片）
+	C_VERSION_REWARD_POPUP_CLOSE = RuleClick(roi_front=(450,620,624,91), roi_back=(450,620,624,91), name="version_reward_popup_close")
+
+
 	# Image Rule Assets
-	# version_entry 
+	# 庭院右侧活动栏本期活动入口图标 
 	I_VERSION_ENTRY = RuleImage(roi_front=(1180,289,54,59), roi_back=(1115,100,165,490), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_entry.png")
-	# version_lobby 
+	# 活动主界面标志 
 	I_VERSION_LOBBY = RuleImage(roi_front=(151,19,135,36), roi_back=(137,7,178,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_lobby.png")
-	# version_enter_battle 
-	I_VERSION_ENTER_BATTLE = RuleImage(roi_front=(906,357,29,53), roi_back=(906,357,29,53), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_enter_battle.png")
-	# version_battle 
+	# 活动主界面「巡回演出」入口按钮 
+	I_VERSION_ENTER_BATTLE = RuleImage(roi_front=(347,210,34,62), roi_back=(347,210,34,62), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_enter_battle.png")
+	# 战斗准备界面标志 
 	I_VERSION_BATTLE = RuleImage(roi_front=(153,15,134,43), roi_back=(130,6,198,68), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_battle.png")
-	# version_challenge 
+	# 战斗准备界面「挑战」按钮 
 	I_VERSION_CHALLENGE = RuleImage(roi_front=(1144,594,78,43), roi_back=(1111,571,139,111), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_challenge.png")
+	# 战斗结束后活动专属全屏奖励弹窗标志（获得奖励标题） 
+	I_VERSION_REWARD_POPUP = RuleImage(roi_front=(658,94,160,84), roi_back=(430,60,440,120), threshold=0.8, method="Template matching", profile="High", file="./tasks/VersionActivity/as/version_activity/version_reward_popup.png")
 
 
 	# Ocr Rule Assets
-	# 版本活动剩余次数（剩x/30次） 
-	O_VERSION_REMAIN_TIMES = RuleOcr(roi=(1124,664,116,32), area=(1124,664,116,32), mode="Single", method="Default", keyword="", name="version_remain_times")
+	# 版本活动剩余票数 
+	O_VERSION_REMAIN_TIMES = RuleOcr(roi=(904,25,95,29), area=(904,25,95,29), mode="Single", method="Default", keyword="", name="version_remain_times")
 
 
