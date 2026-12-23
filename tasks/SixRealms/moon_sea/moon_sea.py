@@ -38,7 +38,7 @@ class MoonSea(BaseMoonSea):
             pages.page_battle_prepare: self.run_on_ms_challenge,
             pages.page_battle: self.run_on_ms_challenge,
             pages.page_battle_result: self.run_on_ms_challenge,
-            pages.page_reward: lambda : self.click(pages.random_click(), interval=1.2),
+            pages.page_reward: lambda : self.click(pages.random_click(ltrb=(True, False, False, True)), interval=1.2),
         }
 
     def run(self):
@@ -143,7 +143,7 @@ class MoonSea(BaseMoonSea):
                 logger.warning("Skill level may be maxed out, skip")
                 break
             if self.appear(self.I_MISTERY_IMITATE_SUCCESS):
-                self.click(pages.random_click(), interval=1.5)
+                self.click(pages.random_click(ltrb=(True, False, False, True)), interval=1.5)
                 imitated = True
                 continue
             if self.appear_then_click(self.I_UI_CONFIRM, interval=1.5):

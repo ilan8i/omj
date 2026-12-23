@@ -54,9 +54,9 @@ page_pk_map.connect(page_pk_main, GlobalGameAssets.I_UI_BACK_BLUE, key="page_pk_
 # 主界面退出弹窗
 page_pk_exit = Page(SixRealmsAssets.I_PK_EXIT_MAIN, category="peacock_kingdom", priority=88)
 page_pk_exit.connect(page_peacock_kingdom, SixRealmsAssets.I_PK_EXIT_MAIN, key="page_pk_exit->page_moon_sea")
-page_pk_exit.connect(page_pk_shop_land, random_click(ltrb=(True, True, True, True)), key="page_pk_exit->page_pk_shop_land")
-page_pk_exit.connect(page_pk_main, random_click(ltrb=(True, True, True, True)), key="page_pk_exit->page_pk_main")
-page_pk_exit.connect(page_pk_chaos_land, random_click(ltrb=(True, True, True, True)), key="page_pk_exit->page_pk_chaos_land")
+page_pk_exit.connect(page_pk_shop_land, random_click(ltrb=(True, False, False, True)), key="page_pk_exit->page_pk_shop_land")
+page_pk_exit.connect(page_pk_main, random_click(ltrb=(True, False, False, True)), key="page_pk_exit->page_pk_main")
+page_pk_exit.connect(page_pk_chaos_land, random_click(ltrb=(True, False, False, True)), key="page_pk_exit->page_pk_chaos_land")
 page_pk_main.connect(page_pk_exit, GlobalGameAssets.I_UI_BACK_BLUE, key="page_pk_main->page_pk_exit")
 page_pk_battle_land.connect(page_pk_exit, GlobalGameAssets.I_UI_BACK_BLUE, key="page_pk_battle_land->page_pk_exit")
 

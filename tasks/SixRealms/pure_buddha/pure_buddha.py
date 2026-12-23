@@ -33,7 +33,7 @@ class PureBuddha(BasePureBuddha):
             pages.page_battle_prepare: self.run_on_pb_challenge,
             pages.page_battle: self.run_on_pb_challenge,
             pages.page_battle_result: self.run_on_pb_challenge,
-            pages.page_reward: lambda: self.click(pages.random_click(), interval=1.2),
+            pages.page_reward: lambda: self.click(pages.random_click(ltrb=(True, False, False, True)), interval=1.2),
             pages.page_sr_open_store: lambda: self.goto_page(pages.page_pb_main),
             pages.page_pb_exit: lambda: self.click(pages.random_click(ltrb=(True, False, False, False)), interval=1.2),
         }
@@ -119,7 +119,7 @@ class PureBuddha(BasePureBuddha):
                 logger.warning('Imitate retry limit reached, leave mistery land')
                 break
             if self.appear(self.I_MISTERY_IMITATE_SUCCESS):
-                self.click(pages.random_click(), interval=1.5)
+                self.click(pages.random_click(ltrb=(True, False, False, True)), interval=1.5)
                 continue
             if self.appear_then_click(self.I_UI_CONFIRM, interval=1.5):
                 continue

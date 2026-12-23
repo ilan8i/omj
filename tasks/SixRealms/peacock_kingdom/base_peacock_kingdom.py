@@ -102,7 +102,8 @@ class BasePeacockKingdom(GeneralBattle, SixRealmsCommon):
         if self.appear(self.I_COIN, interval=2):
             self.coin_num += self.get_coin_num(self.I_COIN)
             logger.info(f'Current coin: {self.coin_num}')
-        self.click(pages.random_click(), interval=1.2)
+        # 避开右上角小地图区域（点击会打开总览地图），仅使用左侧/底部安全区
+        self.click(pages.random_click(ltrb=(True, False, False, True)), interval=1.2)
         if context.last_page != pages.page_reward:
             self.device.click_record_clear()
         return BattleAction.CONTINUE
