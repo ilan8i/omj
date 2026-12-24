@@ -33,7 +33,7 @@ class VersionActivityAssets:
 
 	# Ocr Rule Assets
 	# 版本活动剩余票数 
-	O_VERSION_REMAIN_TIMES = RuleOcr(roi=(904,25,95,29), area=(904,25,95,29), mode="Single", method="Default", keyword="", name="version_remain_times")
+	O_VERSION_REMAIN_TIMES = RuleOcr(roi=(886,11,118,59), area=(886,11,118,59), mode="Single", method="Default", keyword="", name="version_remain_times")
 	# 全屏弹窗底部「点击空白处关闭」提示（通用空白处关闭类弹窗） 
 	O_VERSION_POPUP_BLANK_CLOSE = RuleOcr(roi=(500,625,290,88), area=(500,625,290,88), mode="Single", method="Default", keyword="空白处关闭", name="version_popup_blank_close")
 
