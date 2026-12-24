@@ -217,10 +217,19 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
                 'VersionActivity challenge button is not visible or click was blocked'
             )
         deadline = Timer(ENTER_BATTLE_TIMEOUT).start()
+        popup_retry = 0
         while not deadline.reached():
             self.screenshot()
             if self.is_in_battle(False):
                 return
+            # 点击挑战后也可能弹出商店等弹窗遮挡画面：先关闭，回到准备界面后重新点击挑战
+            if self.dismiss_popups():
+                if popup_retry < 3:
+                    popup_retry += 1
+                    deadline.reset()
+                if self.appear(self.I_VERSION_BATTLE):
+                    self.appear_then_click(self.I_VERSION_CHALLENGE, interval=1)
+                continue
             time.sleep(0.3)
         raise GameStuckError('VersionActivity did not enter battle after challenge')
 
