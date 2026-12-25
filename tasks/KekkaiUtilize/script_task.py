@@ -136,12 +136,20 @@ class ScriptTask(GameUi, ReplaceShikigami, KekkaiUtilizeAssets):
             # 无论收不收到菜，都会进入看看至少看一眼时间还剩多少
             time.sleep(0.5)
             # 进入育成界面
+            self._dismiss_utilize_confirm_popup()
             self.goto_page(page_guild_realm_growth)
             self.screenshot()
+            if not self._is_on_guild_growth_page():
+                # 仍在好友寄养/确认弹窗等界面时，不能按“已蹭上卡”读取倒计时并改写 next_run
+                logger.warning('Failed to reach guild growth page, leave current page and retry')
+                self._dismiss_utilize_confirm_popup()
+                self.goto_page(page_guild_realm)
+                continue
             if not self.appear(self.I_UTILIZE_ADD):
                 remaining_time = self.O_UTILIZE_RES_TIME.ocr(self.device.image)
                 if not isinstance(remaining_time, timedelta):
                     logger.warning('Ocr remaining time error')
+                    continue
                 logger.info(f'Utilize remaining time: {remaining_time}')
                 # 已经蹭上卡了，设置下次蹭卡时间  # 减少30秒
                 # remaining_time = remaining_time - timedelta(seconds=30)
@@ -157,9 +165,22 @@ class ScriptTask(GameUi, ReplaceShikigami, KekkaiUtilizeAssets):
             self.run_utilize(con.select_friend_list, con.shikigami_class, con.shikigami_order)
             # 无论寄养成功还是失败，都先退出好友结界；终止失败时不能把
             # 任务留在目标结界内部。
+            self._dismiss_utilize_confirm_popup()
             self.goto_page(page_guild_realm_growth)
             if self.utilize_terminal_failure:
                 return False
+
+    def _is_on_guild_growth_page(self) -> bool:
+        """确认当前在寮育成界面而非好友寄养界面（两页右下都有式神录图标）。"""
+        if self.appear(self.I_CHECK_FRIEND_REALM_3):
+            return False
+        return self.appear(self.I_RS_RECORDS_SHIKI)
+
+    def _dismiss_utilize_confirm_popup(self, timeout: float = 5.0) -> bool:
+        """点击并等待「确认寄养所选式神？」弹窗关闭。"""
+        return self.ui_click_until_disappear(
+            self.I_U_CONFIRM_SMALL, interval=0.5, timeout=timeout, confirm_frames=2
+        )
 
     def check_max_lv(self, shikigami_class: ShikigamiClass = ShikigamiClass.N, auto_fill: bool = False):
         """
@@ -169,7 +190,11 @@ class ScriptTask(GameUi, ReplaceShikigami, KekkaiUtilizeAssets):
         """
         self.goto_page(page_guild_realm_growth)
         if auto_fill:
-            self.ui_click(self.I_AUTO_FILL, self.I_REMOVE_ALL, interval=1.5)
+            # 加超时上限，避免不在寮育成界面时无限空循环触发设备 Wait too long
+            if not self.ui_click_until_appear_or_timeout(
+                self.I_AUTO_FILL, self.I_REMOVE_ALL, interval=1.5, timeout=15
+            ):
+                logger.warning('Auto fill did not reach target state within 15s')
             self.goto_page(page_guild_realm)
             return
         if self.appear(self.I_RS_LEVEL_MAX):
@@ -666,9 +691,20 @@ class ScriptTask(GameUi, ReplaceShikigami, KekkaiUtilizeAssets):
                 f'式神寄养失败: {type(error).__name__}',
                 entered_realm=True,
             )
+        if not self._confirm_utilize_done():
+            return self._record_utilize_failure(
+                '式神寄养确认未完成',
+                entered_realm=True,
+            )
         self.utilize_failed_count = 0
         self.utilize_entered_failed_count = 0
         return True
+
+    def _confirm_utilize_done(self) -> bool:
+        """确认「确认寄养所选式神？」弹窗已处理并消失（不残留未点确定的弹窗）。"""
+        self._dismiss_utilize_confirm_popup()
+        self.screenshot()
+        return not self.appear(self.I_U_CONFIRM_SMALL)
 
     def _lazy_card_matches_rule(
         self,

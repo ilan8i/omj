@@ -1,7 +1,7 @@
 from tasks.Component.Costume.config import CarpBannerType
 from tasks.Component.ReplaceShikigami.assets import ReplaceShikigamiAssets
 from tasks.GameUi.assets import GameUiAssets
-from tasks.GameUi.matcher import any_of
+from tasks.GameUi.matcher import all_of, any_of, not_
 from tasks.GameUi.page import Page, page_guild, random_click
 from tasks.GlobalGame.assets import GlobalGameAssets
 from tasks.KekkaiUtilize.assets import KekkaiUtilizeAssets
@@ -41,8 +41,13 @@ page_guild.connect(page_guild_realm, KekkaiUtilizeAssets.I_GUILD_REALM, key="pag
 page_guild_card = Page(KekkaiUtilizeAssets.I_CHECK_GUILD_CARD)
 page_guild_card.connect(page_guild_realm, GlobalGameAssets.I_UI_BACK_RED, key="page_guild_card->page_guild_realm")
 page_guild_realm.connect(page_guild_card, _click_card_plaque, key="page_guild_realm->page_guild_card")
-# 结界育成界面
-page_guild_realm_growth = Page(ReplaceShikigamiAssets.I_RS_RECORDS_SHIKI)
+# 结界育成界面（右下「式神录」图标在好友寄养页同样存在，必须排除竖排「好友寄养」特征）
+page_guild_realm_growth = Page(
+    all_of(
+        ReplaceShikigamiAssets.I_RS_RECORDS_SHIKI,
+        not_(KekkaiUtilizeAssets.I_CHECK_FRIEND_REALM_3),
+    )
+)
 page_guild_realm_growth.connect(page_guild_realm, GlobalGameAssets.I_UI_BACK_BLUE, key="page_guild_realm_growth->page_guild_realm")
 page_guild_realm.connect(page_guild_realm_growth, _click_growth_plaque, key="page_guild_realm->page_guild_realm_growth")
 # 结界育成寄养页面
@@ -52,12 +57,21 @@ page_guild_realm_growth.connect(page_guild_realm_utilize, KekkaiUtilizeAssets.I_
 # 好友结界页面
 page_friend_realm = Page(KekkaiUtilizeAssets.O_R_FRIEND_REALM)
 page_friend_realm.connect(page_guild_realm, GlobalGameAssets.I_UI_BACK_YELLOW, key="page_friend_realm->page_guild_realm")
+
+
+def _confirm_pending_utilize_popup(task) -> bool:
+    """离开好友寄养页受阻时，处理残留的「确认寄养所选式神？」弹窗。"""
+    return bool(task.appear_then_click(ReplaceShikigamiAssets.I_U_CONFIRM_SMALL, interval=0.8))
+
+
 # 好友寄养页面
 page_friend_utilize = Page(
     recognizer=any_of(KekkaiUtilizeAssets.I_CHECK_FRIEND_REALM_1,
                       KekkaiUtilizeAssets.I_CHECK_FRIEND_REALM_2,
-                      KekkaiUtilizeAssets.I_CHECK_FRIEND_REALM_3)
+                      KekkaiUtilizeAssets.I_CHECK_FRIEND_REALM_3),
+    priority=60,
 )
+page_friend_utilize.add_leave_failure_hooks(_confirm_pending_utilize_popup)
 page_friend_utilize.connect(page_friend_realm, GlobalGameAssets.I_UI_BACK_BLUE, key="page_friend_utilize->page_friend_realm")
 page_guild_realm_utilize.connect(page_friend_utilize, KekkaiUtilizeAssets.I_U_ENTER_REALM, key="page_guild_realm_utilize->page_friend_utilize")
 page_friend_realm.connect(page_friend_utilize, KekkaiUtilizeAssets.O_R_SHIKIGAMI, key="page_friend_realm->page_friend_utilize")

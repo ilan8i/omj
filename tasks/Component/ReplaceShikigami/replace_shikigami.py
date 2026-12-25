@@ -107,6 +107,9 @@ class ReplaceShikigami(BaseTask, ReplaceShikigamiAssets):
                 clicked = False  # 点击了确认, 恢复选式神的操作
                 continue
             if not self.appear(stop_image):
+                if self._wait_pending_confirm_or_stop(stop_image):
+                    clicked = False
+                    continue
                 break
             # 与下方点击第7个式神操作互斥, 防止确认按钮还没有出现被下方取消掉
             if not clicked and self.click(click_match, interval=1.5):
@@ -120,7 +123,31 @@ class ReplaceShikigami(BaseTask, ReplaceShikigamiAssets):
             if self.appear_then_click(self.I_U_CIRCLE_ALTERNATE, interval=2.5):
                 self.appear_then_click(self.I_U_CONFIRM_ALTERNATE, interval=1.5)
                 continue
+        # 退出前兜底关闭延迟弹出的「确认寄养所选式神？」弹窗，避免残留弹窗卡住后续流程
+        self.ui_click_until_disappear(
+            self.I_U_CONFIRM_SMALL, interval=0.5, timeout=4, confirm_frames=3
+        )
         logger.info('Set shikigami: %d' % shikigami_order)
+
+    def _wait_pending_confirm_or_stop(self, stop_image: RuleImage, timeout: float = 2.5) -> bool:
+        """停止条件命中后短暂确认是否有延迟弹出的寄养确认框。
+
+        点选式神到「确认寄养所选式神？」弹窗弹出存在动画延迟，过渡帧里 `stop_image`
+        可能瞬时匹配不到；只有确认窗口内既没有确认弹窗也未恢复 `stop_image` 时才结束。
+
+        Returns:
+            True: 窗口内点击了确认弹窗或 `stop_image` 重新出现，主循环应继续；
+            False: 窗口结束仍无确认弹窗且 `stop_image` 未出现，可以结束选择。
+        """
+        wait_timer = Timer(timeout).start()
+        while not wait_timer.reached():
+            time.sleep(0.2)
+            self.screenshot()
+            if self.appear_then_click(self.I_U_CONFIRM_SMALL, interval=0.5):
+                return True
+            if self.appear(stop_image):
+                return True
+        return False
 
     def detect_no_shikigami(self) -> bool:
         self.screenshot()
