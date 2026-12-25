@@ -14,6 +14,8 @@ class VersionActivityAssets:
 	# Click Rule Assets
 	# 活动商店弹窗右上角 X 关闭按钮
 	C_VERSION_SHOP_POPUP_CLOSE = RuleClick(roi_front=(1061,82,54,52), roi_back=(1055,82,60,60), name="version_shop_popup_close")
+	# 「演出邀请」弹窗右上角 X 关闭按钮
+	C_VERSION_INVITE_POPUP_CLOSE = RuleClick(roi_front=(1090,114,46,44), roi_back=(1090,114,46,44), name="version_invite_popup_close")
 
 
 	# Image Rule Assets
@@ -36,5 +38,7 @@ class VersionActivityAssets:
 	O_VERSION_REMAIN_TIMES = RuleOcr(roi=(886,11,118,59), area=(886,11,118,59), mode="Single", method="Default", keyword="", name="version_remain_times")
 	# 全屏弹窗底部「点击空白处关闭」提示（通用空白处关闭类弹窗） 
 	O_VERSION_POPUP_BLANK_CLOSE = RuleOcr(roi=(500,625,290,88), area=(500,625,290,88), mode="Single", method="Default", keyword="空白处关闭", name="version_popup_blank_close")
+	# 「演出邀请」门票补给弹窗标题 
+	O_VERSION_INVITE_POPUP = RuleOcr(roi=(585,150,420,135), area=(585,150,420,135), mode="Single", method="Default", keyword="", name="version_invite_popup")
 
 

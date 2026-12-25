@@ -112,6 +112,8 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
         if not pages.find_version_entry(self):
             raise GamePageUnknownError('Cannot find VersionActivity entry')
         self.goto_page(pages.page_version_battle)
+        # 首次进入巡回演出可能立刻弹出「演出邀请」（不遮挡底层标题识别，导航不会触发关闭），主动清一次
+        self.dismiss_popups()
         first_battle = True
         while True:
             # 战斗结束后偶尔会弹出全屏奖励/商店弹窗，先清掉再判断次数/识别页面
@@ -119,6 +121,7 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
             self.update_status()
             # 上一场打完会回到战斗准备界面；若被挤到别处（结算/奖励页）由导航器带回
             self.goto_page(pages.page_version_battle)
+            self.dismiss_popups()
             self.enter_version_battle()
             self.count += 1
             if self.conf.version_activity_config.random_sleep:
@@ -203,9 +206,14 @@ class ScriptTask(GeneralBattle, GameUi, SwitchSoul, VersionActivityAssets):
 
     def enter_version_battle(self):
         """在战斗准备界面确认还有次数后点击挑战，并等待进入战斗。"""
+        # 首次进入巡回演出可能弹出「演出邀请」遮挡画面（底层标题仍能被匹配），
+        # 必须先清弹窗并确认战斗页无遮挡后再读票数、点挑战。
         self.dismiss_popups()
         self.screenshot()
-        if not self.appear(self.I_VERSION_BATTLE):
+        if not self.appear(self.I_VERSION_BATTLE) or pages.invite_popup_visible(self):
+            self.dismiss_popups()
+            self.screenshot()
+        if not self.appear(self.I_VERSION_BATTLE) or pages.invite_popup_visible(self):
             raise GameStuckError('VersionActivity challenge page is not visible')
         remaining = self.read_remaining_times()
         if remaining == 0:

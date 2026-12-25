@@ -16,5 +16,14 @@
     "method": "Default",
     "keyword": "空白处关闭",
     "description": "全屏弹窗底部「点击空白处关闭」提示（通用空白处关闭类弹窗）"
+  },
+  {
+    "itemName": "version_invite_popup",
+    "roiFront": "585,150,420,135",
+    "roiBack": "585,150,420,135",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "「演出邀请」门票补给弹窗标题"
   }
 ]

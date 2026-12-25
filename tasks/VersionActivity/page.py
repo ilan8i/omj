@@ -57,8 +57,15 @@ def _blank_close_hint_visible(task) -> bool:
     return rule.keyword in text
 
 
+def invite_popup_visible(task) -> bool:
+    """静默识别「演出邀请」门票补给弹窗标题（OCR 标题，避免误伤暗化的底层准备页）。"""
+    rule = VersionActivityAssets.O_VERSION_INVITE_POPUP
+    text = ''.join(str(rule.ocr(task.device.image, log=False) or '').split())
+    return '演出邀请' in text
+
+
 def dismiss_version_popups(task, max_times: int = MAX_VERSION_POPUP_CLOSE) -> bool:
-    """关闭战斗结束后可能弹出的活动专属弹窗（空白处关闭类 / 商店弹窗，支持连弹）。
+    """关闭活动专属弹窗（空白处关闭类 / 商店弹窗 / 演出邀请补给弹窗，支持连弹）。
 
     :param task: 任意带 `screenshot` / `appear` / `click` / `appear_then_click` 的任务实例
     :param max_times: 连续弹出时最多点击关闭的次数
@@ -79,6 +86,12 @@ def dismiss_version_popups(task, max_times: int = MAX_VERSION_POPUP_CLOSE) -> bo
             logger.info("VersionActivity shop popup detected, click close button")
             task.click(VersionActivityAssets.C_VERSION_SHOP_POPUP_CLOSE)
             confirm_pending = True
+            closed = True
+            time.sleep(0.5)
+            continue
+        if invite_popup_visible(task):
+            logger.info("VersionActivity invite popup detected, click close button")
+            task.click(VersionActivityAssets.C_VERSION_INVITE_POPUP_CLOSE)
             closed = True
             time.sleep(0.5)
             continue
