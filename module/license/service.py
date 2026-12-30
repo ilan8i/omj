@@ -214,22 +214,36 @@ class LicenseService:
             LicenseState.EXPIRED, "授权令牌已过期，需要联网刷新"
         )
 
+    def _keep_cache_or_set_server_error(self, message: str) -> None:
+        """异常响应时优先保留仍可用的本地授权。
+
+        单次异常响应（缺少 token、非 JSON、令牌无效等）不能把仍然有效的
+        缓存令牌（active/grace）覆盖成 server_error；只有本地缓存已不可用时
+        才降级为 SERVER_ERROR。
+        """
+        with self._lock:
+            self._refresh_from_token(allow_grace=True)
+            if self._status.can_run():
+                logger.warning(
+                    f"License server response rejected, keep cached state "
+                    f"{self._status.state.value}: {message}"
+                )
+                return
+            self._set_status(LicenseState.SERVER_ERROR, message)
+
     def _apply_server_response(self, data: dict, key: str) -> None:
         if not isinstance(data, dict):
+            self._keep_cache_or_set_server_error("授权服务返回格式错误")
             raise LicenseError(SERVER_ERROR, "授权服务返回格式错误")
         token = str(data.get("token") or "")
         if not token:
-            with self._lock:
-                self._set_status(LicenseState.SERVER_ERROR, "授权服务未返回令牌")
+            self._keep_cache_or_set_server_error("授权服务未返回令牌")
             raise LicenseError(SERVER_ERROR, "授权服务未返回令牌")
 
         try:
             claims = verify_token(token, get_machine_code(), check_expiry=False)
         except LicenseError:
-            with self._lock:
-                self._set_status(
-                    LicenseState.SERVER_ERROR, "授权服务返回的令牌无效"
-                )
+            self._keep_cache_or_set_server_error("授权服务返回的令牌无效")
             raise
 
         with self._lock:
@@ -309,20 +323,17 @@ class LicenseService:
                 try:
                     return self.activate(key)
                 except Exception as activate_exc:
+                    message = getattr(
+                        activate_exc,
+                        "message",
+                        activate_exc.__class__.__name__,
+                    )
+                    if getattr(activate_exc, "server_denied", False):
+                        with self._lock:
+                            self._set_status(LicenseState.EXPIRED, message)
+                    else:
+                        self._keep_cache_or_set_server_error(message)
                     with self._lock:
-                        state = (
-                            LicenseState.EXPIRED
-                            if getattr(activate_exc, "server_denied", False)
-                            else LicenseState.SERVER_ERROR
-                        )
-                        self._set_status(
-                            state,
-                            getattr(
-                                activate_exc,
-                                "message",
-                                activate_exc.__class__.__name__,
-                            ),
-                        )
                         return self._snapshot()
             with self._lock:
                 if exc.server_denied:

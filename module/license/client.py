@@ -3,6 +3,7 @@
 
 本模块不记录任何密钥或令牌内容。
 """
+import re
 import sys
 
 import requests
@@ -21,6 +22,7 @@ from module.license.errors import (
     TOKEN_INVALID,
     LicenseError,
 )
+from module.logger import logger
 
 _ERROR_BY_STATUS = {
     400: INVALID_KEY,
@@ -31,6 +33,37 @@ _ERROR_BY_STATUS = {
     429: RATE_LIMITED,
 }
 _SERVER_DENIED_STATUS = {400, 403, 409, 410}
+
+# 异常响应排查线索：最多保留前 100 字符，记录前先抹掉卡密/令牌样式的内容。
+_SUMMARY_LIMIT = 100
+_KEY_RE = re.compile(r"(?i)\b(?:omj|oas)-[a-z0-9]{4}(?:-[a-z0-9]{4}){2,}\b")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}")
+_FIELD_RE = re.compile(
+    r'(?i)"(token|key|secret|password)"\s*:\s*"[^"]*"'
+)
+_SPACE_RE = re.compile(r"\s+")
+
+
+def _safe_summary(text: str, limit: int = _SUMMARY_LIMIT) -> str:
+    """把响应体压成单行安全摘要，供日志排查使用。"""
+    summary = _FIELD_RE.sub(r'"\1":"<redacted>"', text or "")
+    summary = _KEY_RE.sub("<redacted>", summary)
+    summary = _TOKEN_RE.sub("<redacted>", summary)
+    summary = _SPACE_RE.sub(" ", summary).strip()
+    if len(summary) > limit:
+        summary = summary[:limit] + "..."
+    return summary
+
+
+def _log_invalid_response(response, message: str) -> None:
+    headers = getattr(response, "headers", None) or {}
+    content_type = headers.get("Content-Type") or "-"
+    text = getattr(response, "text", "") or ""
+    logger.warning(
+        f"License server invalid response: {message} | "
+        f"status={getattr(response, 'status_code', '-')} "
+        f"content_type={content_type} body={_safe_summary(text)!r}"
+    )
 
 
 def _post(server: str, path: str, payload: dict) -> dict:
@@ -51,12 +84,21 @@ def _post(server: str, path: str, payload: dict) -> dict:
     try:
         body = response.json()
     except ValueError:
-        body = {}
+        body = None
 
     if 200 <= response.status_code < 300:
         if not isinstance(body, dict):
-            raise LicenseError(SERVER_ERROR, "授权服务返回格式错误")
+            message = (
+                "授权服务返回非 JSON 响应"
+                if body is None
+                else "授权服务返回格式错误"
+            )
+            _log_invalid_response(response, message)
+            raise LicenseError(SERVER_ERROR, message)
         return body
+
+    if not isinstance(body, dict):
+        body = {}
 
     code = _ERROR_BY_STATUS.get(response.status_code, SERVER_ERROR)
     if isinstance(body, dict) and body.get("code") in {
