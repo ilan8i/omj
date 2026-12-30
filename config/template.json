@@ -950,6 +950,8 @@
       "boss_limit": 20,
       "run_order": "自定义",
       "run_sequence": "pass,ap,ap100,boss",
+      "pass_use_sakura": false,
+      "pass_sakura_limit_time": "00:30:00",
       "active_souls_clean": false,
       "random_sleep": false
     },

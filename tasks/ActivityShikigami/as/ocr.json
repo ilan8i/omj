@@ -5,13 +5,13 @@
     "roiBack": "964,530,309,171",
     "mode": "Full",
     "method": "Default",
-    "keyword": "挑战",
+    "keyword": "战",
     "description": "挑战"
   },
   {
     "itemName": "remain_ap",
-    "roiFront": "751,16,105,29",
-    "roiBack": "751,16,105,29",
+    "roiFront": "920,26,105,29",
+    "roiBack": "920,26,105,29",
     "mode": "DigitCounter",
     "method": "Default",
     "keyword": "",
@@ -19,8 +19,8 @@
   },
   {
     "itemName": "remain_pass",
-    "roiFront": "1143,15,88,31",
-    "roiBack": "1143,15,88,31",
+    "roiFront": "1143,15,85,36",
+    "roiBack": "1143,15,85,36",
     "mode": "DigitCounter",
     "method": "Default",
     "keyword": "",

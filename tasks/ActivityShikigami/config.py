@@ -71,6 +71,12 @@ class GeneralConfig(ConfigBase):
     # ap_buff: str = Field(default='buff_4,buff_5', description='体力爬塔加成,buff1-5,加成页从左往右顺序,清空则不切换加成')
     # # boss爬塔buff
     # boss_buff: str = Field(default='buff_1,buff_3', description='boss战爬塔加成,buff1-5,加成页从左往右顺序,清空则不切换加成')
+    # 门票爬塔使用游戏内置樱饼挂机
+    pass_use_sakura: bool = Field(default=False, description='pass_use_sakura_help')
+    pass_sakura_limit_time: Time = Field(
+        default=Time(hour=0, minute=30),
+        description='pass_sakura_limit_time_help',
+    )
     # 结束后激活 御魂清理
     active_souls_clean: bool = Field(default=False, description='是否运行结束后清理御魂')
     # 点击战斗随机休息
@@ -82,6 +88,16 @@ class GeneralConfig(ConfigBase):
             return timedelta(hours=self.limit_time.hour, minutes=self.limit_time.minute,
                              seconds=self.limit_time.second)
         return self.limit_time
+
+    @property
+    def pass_sakura_limit_time_v(self) -> timedelta:
+        if isinstance(self.pass_sakura_limit_time, time):
+            return timedelta(
+                hours=self.pass_sakura_limit_time.hour,
+                minutes=self.pass_sakura_limit_time.minute,
+                seconds=self.pass_sakura_limit_time.second,
+            )
+        return self.pass_sakura_limit_time
 
     @property
     def run_sequence_v(self) -> list[str]:
@@ -106,7 +122,7 @@ class GeneralConfig(ConfigBase):
                 raise ValueError(f'run sequence can only be one of {", ".join(CLIMB_TYPES)}, now is {climb_type}')
         return sequence_list
 
-    @validator('limit_time', pre=True, always=True)
+    @validator('limit_time', 'pass_sakura_limit_time', pre=True, always=True)
     def parse_limit_time(cls, value):
         if isinstance(value, str):
             if value.isdigit():

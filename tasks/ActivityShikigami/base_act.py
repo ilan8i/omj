@@ -232,7 +232,121 @@ class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigami
         raise TaskEnd
 
     def _run_pass(self):
+        if self.conf.general_config.pass_use_sakura:
+            self._run_pass_sakura()
+            return
         self._run_common()
+
+    def _run_pass_sakura(self):
+        """门票爬塔使用游戏内置樱饼挂机，仅在门票页无票或独立超时时退出。"""
+        if not self.check_tickets_enough():
+            logger.warning("No pass tickets left before sakura start")
+            raise TicketsNotEnough
+        self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS)
+        if not self._start_pass_sakura():
+            logger.warning("Cannot start pass sakura")
+            raise TicketsNotEnough
+
+        limit_seconds = int(
+            self.conf.general_config.pass_sakura_limit_time_v.total_seconds()
+        )
+        sakura_timer = Timer(max(1, limit_seconds)).start()
+        check_timer = Timer(10).start()
+        zero_ticket_count = 0
+        max_zero_hits = 3
+
+        self.device.screenshot_interval_set("combat")
+        try:
+            while True:
+                self.screenshot()
+                self.device.stuck_record_clear()
+                if sakura_timer.reached():
+                    logger.info("Pass sakura reached independent time limit, exit")
+                    raise LimitTimeOut
+                if self.appear_then_click(
+                    self.I_UI_CONFIRM_SAMLL, interval=1.5
+                ) or self.appear_then_click(self.I_UI_CONFIRM, interval=1.5):
+                    continue
+                if not check_timer.reached_and_reset():
+                    time.sleep(1)
+                    continue
+                if not self.appear(self.I_CLIMB_MODE_PASS):
+                    continue
+                remain = self._read_remain_tickets()
+                logger.info(f"Pass sakura check tickets: {remain}")
+                if remain is None:
+                    continue
+                if remain <= 0:
+                    zero_ticket_count += 1
+                    if zero_ticket_count >= max_zero_hits:
+                        logger.info("Pass tickets exhausted during sakura, exit")
+                        raise TicketsNotEnough
+                else:
+                    zero_ticket_count = 0
+        finally:
+            self.device.screenshot_interval_set()
+            self._stop_pass_sakura()
+
+    def _start_pass_sakura(self) -> bool:
+        """开启门票页游戏内置樱饼挂机（仅依赖静止的 OFF 图标反向判定，避开旋转动态图标）。"""
+        sakura_off = getattr(self, "I_PASS_SAKURA_OFF", None)
+        if sakura_off is None:
+            logger.warning(
+                "Missing I_PASS_SAKURA_OFF asset, please annotate pass_sakura_off first"
+            )
+            return False
+
+        timer = Timer(15).start()
+        click_times, max_click_times = 0, 3
+        off_missing_hits = 0
+        while not timer.reached():
+            self.screenshot()
+            if self.appear_then_click(
+                self.I_UI_CONFIRM_SAMLL, interval=1
+            ) or self.appear_then_click(self.I_UI_CONFIRM, interval=1):
+                off_missing_hits = 0
+                continue
+            if self.appear(sakura_off):
+                off_missing_hits = 0
+                if click_times >= max_click_times:
+                    logger.warning(
+                        f"Pass sakura click reached max times ({max_click_times}), maybe out of tickets or sakura limit"
+                    )
+                    return False
+                if self.appear_then_click(sakura_off, interval=1.5):
+                    click_times += 1
+                    logger.info(
+                        f"Try start pass sakura ({click_times}/{max_click_times})"
+                    )
+                    time.sleep(0.6)
+                continue
+            # 未看到静止 OFF 图标：在门票页连续 2 帧确认消失，视为已进入旋转开启态
+            if self.appear(self.I_CLIMB_MODE_PASS):
+                off_missing_hits += 1
+                if off_missing_hits >= 2:
+                    logger.info(
+                        "Pass sakura started"
+                        if click_times > 0
+                        else "Pass sakura already running"
+                    )
+                    return True
+            else:
+                off_missing_hits = 0
+            time.sleep(0.3)
+        return False
+
+    def _stop_pass_sakura(self) -> None:
+        """退出时若仍在门票页且 OFF 图标不可见，按固定按钮位置点停樱饼。"""
+        sakura_off = getattr(self, "I_PASS_SAKURA_OFF", None)
+        if sakura_off is None:
+            return
+        if not self.appear(self.I_CLIMB_MODE_PASS):
+            return
+        if self.appear(sakura_off):
+            return
+        x, y = sakura_off.coord()
+        self.device.click(x=x, y=y, control_name="STOP_PASS_SAKURA")
+        logger.info("Stop pass sakura by fixed button position")
 
     def _run_ap(self):
         self._run_common()

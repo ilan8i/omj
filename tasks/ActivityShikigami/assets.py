@@ -26,11 +26,11 @@ class ActivityShikigamiAssets:
 
 	# Image Rule Assets
 	# 上锁图标 
-	I_LOCK = RuleImage(roi_front=(887,609,25,31), roi_back=(708,598,330,86), threshold=0.7, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_lock.png")
+	I_LOCK = RuleImage(roi_front=(802,659,15,22), roi_back=(685,594,330,104), threshold=0.7, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_lock.png")
 	# 还未上锁图片 
-	I_UNLOCK = RuleImage(roi_front=(902,653,15,22), roi_back=(686,610,313,92), threshold=0.7, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_unlock.png")
+	I_UNLOCK = RuleImage(roi_front=(802,659,15,22), roi_back=(685,594,330,104), threshold=0.7, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_unlock.png")
 	# 活动爬塔标志 
-	I_CLIMB_MODE_PASS = RuleImage(roi_front=(1130,594,26,32), roi_back=(1113,510,167,200), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_climb_mode_pass.png")
+	I_CLIMB_MODE_PASS = RuleImage(roi_front=(1151,673,17,21), roi_back=(1055,495,202,219), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_climb_mode_pass.png")
 	# 体力爬塔标志 
 	I_CLIMB_MODE_AP = RuleImage(roi_front=(1109,661,31,28), roi_back=(1055,495,202,219), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_climb_mode_ap.png")
 	# 切换按键 
@@ -42,11 +42,13 @@ class ActivityShikigamiAssets:
 	# 体力爬塔阵容锁定 
 	I_AP_LOCK = RuleImage(roi_front=(798,656,27,26), roi_back=(686,610,313,92), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_ap_lock.png")
 	# 活动通用挑战图标 
-	I_ACT_FIRE = RuleImage(roi_front=(1135,595,84,45), roi_back=(1080,530,192,190), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_act_fire.png")
+	I_ACT_FIRE = RuleImage(roi_front=(1180,601,35,44), roi_back=(1080,530,192,190), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_act_fire.png")
 	# boss挑战标志 
 	I_AS_BOSS_FIRE = RuleImage(roi_front=(1130,590,92,47), roi_back=(1080,530,192,190), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_as_boss_fire.png")
 	# 100体力挑战标志 
 	I_AP_100_FIRE = RuleImage(roi_front=(1137,599,84,45), roi_back=(1080,530,192,190), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_ap_100_fire.png")
+	# 门票页右下角“未开启”状态的白色小纸人/樱饼图标 
+	I_PASS_SAKURA_OFF = RuleImage(roi_front=(904,666,24,23), roi_back=(747,607,330,104), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_pass_sakura_off.png")
 
 
 	# Image Rule Assets
@@ -76,11 +78,11 @@ class ActivityShikigamiAssets:
 
 	# Ocr Rule Assets
 	# 挑战 
-	O_FIRE = RuleOcr(roi=(962,529,308,171), area=(964,530,309,171), mode="Full", method="Default", keyword="挑战", name="fire")
+	O_FIRE = RuleOcr(roi=(962,529,308,171), area=(964,530,309,171), mode="Full", method="Default", keyword="战", name="fire")
 	# 体力的数量检测 
-	O_REMAIN_AP = RuleOcr(roi=(751,16,105,29), area=(751,16,105,29), mode="DigitCounter", method="Default", keyword="", name="remain_ap")
+	O_REMAIN_AP = RuleOcr(roi=(920,26,105,29), area=(920,26,105,29), mode="DigitCounter", method="Default", keyword="", name="remain_ap")
 	# 活动体力的剩余检测 
-	O_REMAIN_PASS = RuleOcr(roi=(1143,15,88,31), area=(1143,15,88,31), mode="DigitCounter", method="Default", keyword="", name="remain_pass")
+	O_REMAIN_PASS = RuleOcr(roi=(1143,15,85,36), area=(1143,15,85,36), mode="DigitCounter", method="Default", keyword="", name="remain_pass")
 	# 还有多少次购买体力的机会 
 	O_REMAIN_BUY = RuleOcr(roi=(808,531,39,42), area=(808,531,39,42), mode="DigitCounter", method="Default", keyword="", name="remain_buy")
 	# 活动票数（没有百分比） 
@@ -108,11 +110,11 @@ class ActivityShikigamiAssets:
 
 	# Image Rule Assets
 	# 庭院进入活动 
-	I_MAIN_GOTO_ACT = RuleImage(roi_front=(1200,467,32,27), roi_back=(1164,134,83,393), threshold=0.7, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_main_goto_act.png")
+	I_MAIN_GOTO_ACT = RuleImage(roi_front=(1185,386,46,32), roi_back=(1164,134,83,393), threshold=0.7, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_main_goto_act.png")
 	# 右上跳过按钮 
 	I_SKIP_BUTTON = RuleImage(roi_front=(1159,37,51,22), roi_back=(1141,27,86,43), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_skip_button.png")
 	# 进入主要的战斗界面 
-	I_TO_BATTLE_MAIN = RuleImage(roi_front=(259,221,27,36), roi_back=(210,142,141,228), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_main.png")
+	I_TO_BATTLE_MAIN = RuleImage(roi_front=(745,164,27,36), roi_back=(694,130,141,228), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_main.png")
 	# 点击进入boss战斗页面 
 	I_TO_BATTLE_BOSS = RuleImage(roi_front=(968,258,33,33), roi_back=(907,189,180,331), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_boss.png")
 	# boss界面标志 
@@ -134,7 +136,7 @@ class ActivityShikigamiAssets:
 	# 关闭眼睛按钮 
 	I_AS_CLOSE_EYE = RuleImage(roi_front=(1197,297,63,57), roi_back=(1146,253,134,217), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_as_close_eye.png")
 	# 活动主界面进入体力爬塔标志 
-	I_TO_BATTLE_AP = RuleImage(roi_front=(206,402,38,64), roi_back=(155,378,174,212), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_ap.png")
+	I_TO_BATTLE_AP = RuleImage(roi_front=(126,369,38,64), roi_back=(78,260,174,212), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_to_battle_ap.png")
 	# 活动中转界面进入战斗界面 
 	I_MAP_GOTO_BATTLE = RuleImage(roi_front=(71,93,99,36), roi_back=(71,93,99,36), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/as_map_goto_battle.png")
 

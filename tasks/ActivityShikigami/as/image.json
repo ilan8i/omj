@@ -2,8 +2,8 @@
   {
     "itemName": "lock",
     "imageName": "as_lock.png",
-    "roiFront": "887,609,25,31",
-    "roiBack": "708,598,330,86",
+    "roiFront": "802,659,15,22",
+    "roiBack": "685,594,330,104",
     "method": "Template matching",
     "threshold": 0.7,
     "description": "上锁图标"
@@ -11,8 +11,8 @@
   {
     "itemName": "unlock",
     "imageName": "as_unlock.png",
-    "roiFront": "902,653,15,22",
-    "roiBack": "686,610,313,92",
+    "roiFront": "802,659,15,22",
+    "roiBack": "685,594,330,104",
     "method": "Template matching",
     "threshold": 0.7,
     "description": "还未上锁图片"
@@ -20,8 +20,8 @@
   {
     "itemName": "climb_mode_pass",
     "imageName": "as_climb_mode_pass.png",
-    "roiFront": "1130,594,26,32",
-    "roiBack": "1113,510,167,200",
+    "roiFront": "1151,673,17,21",
+    "roiBack": "1055,495,202,219",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "活动爬塔标志"
@@ -74,7 +74,7 @@
   {
     "itemName": "act_fire",
     "imageName": "as_act_fire.png",
-    "roiFront": "1135,595,84,45",
+    "roiFront": "1180,601,35,44",
     "roiBack": "1080,530,192,190",
     "method": "Template matching",
     "threshold": 0.8,
@@ -97,5 +97,14 @@
     "method": "Template matching",
     "threshold": 0.8,
     "description": "100体力挑战标志"
+  },
+  {
+    "itemName": "pass_sakura_off",
+    "imageName": "as_pass_sakura_off.png",
+    "roiFront": "904,666,24,23",
+    "roiBack": "747,607,330,104",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "门票页右下角“未开启”状态的白色小纸人/樱饼图标"
   }
 ]

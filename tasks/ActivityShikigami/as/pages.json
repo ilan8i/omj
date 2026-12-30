@@ -2,7 +2,7 @@
   {
     "itemName": "main_goto_act",
     "imageName": "as_main_goto_act.png",
-    "roiFront": "1200,467,32,27",
+    "roiFront": "1185,386,46,32",
     "roiBack": "1164,134,83,393",
     "method": "Template matching",
     "threshold": 0.7,
@@ -20,8 +20,8 @@
   {
     "itemName": "to_battle_main",
     "imageName": "as_to_battle_main.png",
-    "roiFront": "259,221,27,36",
-    "roiBack": "210,142,141,228",
+    "roiFront": "745,164,27,36",
+    "roiBack": "694,130,141,228",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "进入主要的战斗界面"
@@ -119,8 +119,8 @@
   {
     "itemName": "to_battle_ap",
     "imageName": "as_to_battle_ap.png",
-    "roiFront": "206,402,38,64",
-    "roiBack": "155,378,174,212",
+    "roiFront": "126,369,38,64",
+    "roiBack": "78,260,174,212",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "活动主界面进入体力爬塔标志"

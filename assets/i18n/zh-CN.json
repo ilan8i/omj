@@ -417,5 +417,9 @@
   "jade_complete_time": "勾协发现时间",
   "jade_complete_time_help": "仅用于寻找勾协：记录本次发现勾协的时间。(上方的上次登录时间:仅用于协战任务)",
   "jade_execute_count": "勾协执行次数上限",
-  "jade_execute_count_help": "普通勾协最多执行几个, 0=不限制; 现世勾协不需要完成, 不计入"
+  "jade_execute_count_help": "普通勾协最多执行几个, 0=不限制; 现世勾协不需要完成, 不计入",
+  "pass_use_sakura": "门票爬塔使用樱饼挂机",
+  "pass_use_sakura_help": "开启后门票爬塔完成换御魂与锁阵容后点击游戏内置樱饼自动挂机，检测到门票页无票或达到独立挂饼时间上限后退出",
+  "pass_sakura_limit_time": "门票挂饼时间上限",
+  "pass_sakura_limit_time_help": "门票爬塔樱饼挂机的独立超时时间，与总限制时间分开计算"
 }
