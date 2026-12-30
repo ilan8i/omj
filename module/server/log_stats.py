@@ -24,10 +24,17 @@ _EQ_LINE_RE = re.compile(r"^═{15,}\s*$")
 _EQ_TITLE_LINE_RE = re.compile(r"^═{10,}\s+(?P<title>.*?)\s+═{10,}\s*$")
 _TITLE_LINE_RE = re.compile(r"^─{10,}\s*(?P<title>.*?)\s*─{10,}\s*$")
 _TASK_ENDED_RE = re.compile(r"^(?P<title>.+?)\s+task ended\b", re.IGNORECASE)
-# 调度器结束任务的日志: "Scheduler: End task `WeeklyTrifles`"
-_SCHEDULER_END_RE = re.compile(r"Scheduler:\s*End task\s+`(?P<title>[^`]+)`")
+# script.py 启动/收尾任务时打的调度器行：
+# - Start task 能在缺失 `[Task]` 行（如模拟器重连后）时仍保留规范驼峰任务名，避免落回全大写横幅键。
+# - End task 是任务 run() 返回后的真实结束时刻，用来给任务时长收口。
+_SCHEDULER_START_TASK_RE = re.compile(r"Scheduler:\s*Start task\s+`(?P<title>[^`]+)`", re.IGNORECASE)
+_SCHEDULER_END_RE = re.compile(r"Scheduler:\s*End task\s+`(?P<title>[^`]+)`", re.IGNORECASE)
 _NO_TASK_PENDING = "No task pending"
-_BATTLE_TITLE = "GENERAL BATTLE START"
+_BATTLE_TITLES = {
+    "GENERAL BATTLE START",
+    "DUEL BATTLE",
+}
+_DRAFT_SELECTION_TITLE = "DRAFT SELECTION"
 _START_TITLE = "START"
 _SIX_REALMS_TITLE = "SIXREALMS"
 _SIX_REALMS_TASK_NAMES = {
@@ -35,12 +42,64 @@ _SIX_REALMS_TASK_NAMES = {
     "PEACOCKKINGDOM": "PeacockKingdom",
     "PUREBUDDHA": "PureBuddha",
 }
+_DUEL_TASK_NAME = "DUEL"
+_REALM_RAID_TASK_NAME = "REALMRAID"
+_DEMON_ENCOUNTER_TASK_NAME = "DEMONENCOUNTER"
+_DRAFT_DUEL_TASK_NAME = "DRAFTDUEL"
+_CHESS_TASK_NAME = "CHESS"
+_ABYSS_SHADOWS_TASK_NAME = "ABYSSSHADOWS"
+_TRUE_OROCHI_TASK_NAME = "TRUEOROCHI"
+_WIN_LOSS_TASK_NAMES = {
+    _DUEL_TASK_NAME,
+    _REALM_RAID_TASK_NAME,
+    _DEMON_ENCOUNTER_TASK_NAME,
+    *_SIX_REALMS_TASK_NAMES.keys(),
+}
+_GENERAL_BATTLE_RESULT_RE = re.compile(r"^Battle result:\s*(?P<result>Win|Lose)\b", re.IGNORECASE)
+_DUEL_BATTLE_RESULT_RE = re.compile(r"^battle result:\s*(?P<result>True|False)\b", re.IGNORECASE)
+_ABYSS_BATTLE_START_RE = re.compile(
+    r"^enemyType(?:EnemyType\.)?(?:BOSS|GENERAL|ELITE)--Condition\(",
+    re.IGNORECASE,
+)
+_ABYSS_BATTLE_END_RE = re.compile(r"^(?:BOSS|GENERAL|ELITE)\s+DONE\b", re.IGNORECASE)
+_TRUE_OROCHI_BATTLE_START_RE = re.compile(r"^Start battle process$", re.IGNORECASE)
+_TRUE_OROCHI_BATTLE_END_RE = re.compile(r"^Battle process end$", re.IGNORECASE)
+_DRAFT_DUEL_RESUME_RE = re.compile(r"^DraftDuel:\s*resume existing match\b", re.IGNORECASE)
+_DRAFT_DUEL_RESULT_RE = re.compile(
+    r"^DraftDuel:\s*(?:result\s+|0-4 settlement\s*->\s*2 losses,\s*)(?P<win>\d+)W(?P<lose>\d+)L\b",
+    re.IGNORECASE,
+)
+_DRAFT_DUEL_MATCH_END_RE = re.compile(
+    r"^DraftDuel:\s*(?:结算已清理，确认返回大厅|match\s+\d+/.+?\s+finished)\b",
+    re.IGNORECASE,
+)
+_CHESS_BATTLE_START_RE = re.compile(
+    r"^Chess\s+(?:matchmaking complete:\s*entered battle|entered battle\b)",
+    re.IGNORECASE,
+)
+_CHESS_RANK_PROTECTION_EXIT_RE = re.compile(
+    r"^Chess\s+rank[\s-]protection(?::\s*actively exit|\s+exit completed)\b",
+    re.IGNORECASE,
+)
+_CHESS_GAME_ENDED_RANK_RE = re.compile(r"^Chess game ended:\s*第(?P<rank>\d+)名\b")
+_CHESS_GAME_ENDED_UNAVAILABLE_RE = re.compile(
+    r"^Chess game ended:\s*result-page rank OCR unavailable\b",
+    re.IGNORECASE,
+)
+_CHESS_COMPLETED_GAMES_RE = re.compile(r"^Chess completed games:\s*\d+/", re.IGNORECASE)
 
 
 @dataclass
 class BattleState:
     start_time: datetime | None = None
     last_time: datetime | None = None
+    kind: str = "general"
+    result: str | None = None
+    settled: bool = False
+    discarded: bool = False
+    win_count: int | None = None
+    lose_count: int | None = None
+    rank: int | None = None
 
 
 @dataclass
@@ -50,6 +109,11 @@ class TaskRunState:
     last_time: datetime | None = None
     battle_count: int = 0
     battle_total_duration_seconds: float = 0.0
+    win_count: int = 0
+    lose_count: int = 0
+    has_win_loss: bool = False
+    rank_counts: dict[str, int] = field(default_factory=dict)
+    records: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -74,6 +138,7 @@ class LogStatsParser:
         self._pending_task_name: str | None = None
         self._pending_task_start_name: str | None = None
         self._pending_battle_start = False
+        self._pending_battle_kind = "general"
         self._active_task: TaskRunState | None = None
         self._active_battle: BattleState | None = None
         self._six_realms_active = False
@@ -99,6 +164,15 @@ class LogStatsParser:
 
             if self._is_battle_boundary(line):
                 self._handle_battle_boundary()
+                index += 1
+                continue
+
+            if self._is_draft_selection_boundary(line):
+                if (
+                    self._active_task is not None
+                    and self._normalize_title(self._active_task.name) == _DRAFT_DUEL_TASK_NAME
+                ):
+                    self._handle_battle_boundary(kind="draft_duel")
                 index += 1
                 continue
 
@@ -167,11 +241,24 @@ class LogStatsParser:
         return matched.group("title").strip() if matched else None
 
     @staticmethod
+    def _extract_scheduler_end_title(line: str) -> str | None:
+        message = line.rsplit("|", 1)[-1].strip()
+        matched = _SCHEDULER_END_RE.search(message)
+        return matched.group("title").strip() if matched else None
+
+    @staticmethod
     def _is_battle_boundary(line: str) -> bool:
         matched = _TITLE_LINE_RE.match(line.strip())
         if not matched:
             return False
-        return matched.group("title").strip().upper() == _BATTLE_TITLE
+        return matched.group("title").strip().upper() in _BATTLE_TITLES
+
+    @staticmethod
+    def _is_draft_selection_boundary(line: str) -> bool:
+        matched = _TITLE_LINE_RE.match(line.strip())
+        if not matched:
+            return False
+        return matched.group("title").strip().upper() == _DRAFT_SELECTION_TITLE
 
     @staticmethod
     def _normalize_title(title: str) -> str:
@@ -180,6 +267,10 @@ class LogStatsParser:
     @classmethod
     def _is_six_realms_title(cls, title: str) -> bool:
         return cls._normalize_title(title) == _SIX_REALMS_TITLE
+
+    @classmethod
+    def _is_win_loss_task(cls, task_name: str) -> bool:
+        return cls._normalize_title(task_name) in _WIN_LOSS_TASK_NAMES
 
     @classmethod
     def _format_six_realms_task_name(cls, title: str) -> str:
@@ -247,15 +338,20 @@ class LogStatsParser:
         runtime.session_start = None
         runtime.region_last = None
 
-    def _handle_battle_boundary(self) -> None:
+    def _handle_battle_boundary(self, kind: str = "general") -> None:
         self._close_active_battle()
         if self._active_task is not None:
             self._pending_battle_start = True
+            self._pending_battle_kind = kind
 
     def _consume_regular_line(self, line: str) -> None:
         matched = _TASK_LINE_RE.search(line)
         if matched:
             self._pending_task_name = matched.group("task").strip()
+        else:
+            start_matched = _SCHEDULER_START_TASK_RE.search(line)
+            if start_matched:
+                self._pending_task_name = start_matched.group("title").strip()
 
         ts = self._extract_timestamp(line)
         if ts is None:
@@ -273,10 +369,18 @@ class LogStatsParser:
             self._active_task.last_time = ts
 
         if self._pending_battle_start and self._active_task is not None:
-            self._active_battle = BattleState(start_time=ts, last_time=ts)
+            self._active_battle = BattleState(
+                start_time=ts,
+                last_time=ts,
+                kind=self._pending_battle_kind,
+            )
             self._pending_battle_start = False
+            self._pending_battle_kind = "general"
         elif self._active_battle is not None:
             self._active_battle.last_time = ts
+            self._capture_battle_result(line)
+
+        self._consume_task_specific_battle_line(line, ts)
 
         task_ended_title = self._extract_task_ended_title(line)
         if task_ended_title is not None:
@@ -284,9 +388,95 @@ class LogStatsParser:
 
         # 调度器结束任务或已无待执行任务: 之后的等待时间不属于任何任务,
         # 否则最后一个任务会把到下一个任务之间的空闲时间算进自己的时长
-        if _SCHEDULER_END_RE.search(line) or _NO_TASK_PENDING in line:
+        scheduler_end_title = self._extract_scheduler_end_title(line)
+        if scheduler_end_title is not None:
+            self._handle_scheduler_task_end(scheduler_end_title, ts)
+        if _NO_TASK_PENDING in line:
             self._close_active_battle()
             self._close_active_task()
+
+    def _consume_task_specific_battle_line(self, line: str, ts: datetime) -> None:
+        """处理不使用通用横幅的任务战斗起止与大场次战绩/名次。"""
+        if self._active_task is None:
+            return
+        normalized_task = self._normalize_title(self._active_task.name)
+        message = line.rsplit("|", 1)[-1].strip()
+
+        if normalized_task == _ABYSS_SHADOWS_TASK_NAME:
+            if _ABYSS_BATTLE_START_RE.match(message):
+                self._close_active_battle()
+                self._active_battle = BattleState(start_time=ts, last_time=ts, kind="general")
+            elif self._active_battle is not None and _ABYSS_BATTLE_END_RE.match(message):
+                self._active_battle.last_time = ts
+                self._close_active_battle()
+            return
+
+        if normalized_task == _TRUE_OROCHI_TASK_NAME:
+            if _TRUE_OROCHI_BATTLE_START_RE.match(message):
+                self._close_active_battle()
+                self._active_battle = BattleState(start_time=ts, last_time=ts, kind="general")
+            elif self._active_battle is not None and _TRUE_OROCHI_BATTLE_END_RE.match(message):
+                self._active_battle.last_time = ts
+                self._close_active_battle()
+            return
+
+        if normalized_task == _DRAFT_DUEL_TASK_NAME:
+            if _DRAFT_DUEL_RESUME_RE.match(message):
+                self._close_active_battle()
+                self._active_battle = BattleState(start_time=ts, last_time=ts, kind="draft_duel")
+                return
+            result_match = _DRAFT_DUEL_RESULT_RE.match(message)
+            if result_match:
+                if self._active_battle is None or self._active_battle.kind != "draft_duel":
+                    self._close_active_battle()
+                    self._active_battle = BattleState(start_time=ts, last_time=ts, kind="draft_duel")
+                self._active_battle.win_count = int(result_match.group("win"))
+                self._active_battle.lose_count = int(result_match.group("lose"))
+                self._active_battle.last_time = ts
+                return
+            if (
+                self._active_battle is not None
+                and self._active_battle.kind == "draft_duel"
+                and _DRAFT_DUEL_MATCH_END_RE.match(message)
+            ):
+                self._active_battle.last_time = ts
+                self._active_battle.settled = True
+                self._close_active_battle()
+            return
+
+        if normalized_task == _CHESS_TASK_NAME:
+            if _CHESS_BATTLE_START_RE.match(message):
+                self._close_active_battle()
+                self._active_battle = BattleState(start_time=ts, last_time=ts, kind="chess")
+                return
+            if self._active_battle is None or self._active_battle.kind != "chess":
+                return
+            if _CHESS_RANK_PROTECTION_EXIT_RE.match(message):
+                self._active_battle.discarded = True
+                if "exit completed" in message.lower():
+                    self._close_active_battle()
+                return
+            rank_match = _CHESS_GAME_ENDED_RANK_RE.match(message)
+            if rank_match:
+                rank_value = int(rank_match.group("rank"))
+                if 1 <= rank_value <= 8:
+                    self._active_battle.rank = rank_value
+                self._active_battle.last_time = ts
+                if not self._active_battle.discarded:
+                    self._active_battle.settled = True
+                    self._close_active_battle()
+                return
+            if _CHESS_GAME_ENDED_UNAVAILABLE_RE.match(message):
+                self._active_battle.last_time = ts
+                if self._active_battle.discarded:
+                    self._close_active_battle()
+                return
+            if _CHESS_COMPLETED_GAMES_RE.match(message):
+                self._active_battle.last_time = ts
+                if not self._active_battle.discarded:
+                    self._active_battle.settled = True
+                    self._close_active_battle()
+            return
 
     def _consume_runtime_timestamp(self, ts: datetime) -> None:
         runtime = self.runtime
@@ -310,27 +500,116 @@ class LogStatsParser:
             return
         if self._normalize_title(title) != self._normalize_title(self._active_task.name):
             return
+        if self._active_battle is not None:
+            self._active_battle.settled = True
         self._close_active_battle()
         self._close_active_task()
+
+    def _handle_scheduler_task_end(self, title: str, ts: datetime) -> None:
+        """用调度器的收尾行给任务时长收口。
+
+        任务时长原本是 [start_time, last_time]，而 last_time 会一路刷新到**下一个任务
+        边界出现**为止，于是「本任务真正跑完 → 下一个任务开始」之间的空闲（等待、
+        切配置、脚本间隙）也被算进本任务。
+
+        `Scheduler: End task` 是 script.py 里 `self.run(...)` 返回之后打的，代表任务
+        真实结束时刻，用它钉住 last_time 即可把空闲排除在外。
+        """
+        if self._active_task is None:
+            if self._six_realms_active and self._is_six_realms_title(title):
+                self._reset_six_realms_state()
+            return
+        is_six_realms_end = self._six_realms_active and self._is_six_realms_title(title)
+        if not is_six_realms_end and (
+            self._normalize_title(title) != self._normalize_title(self._active_task.name)
+        ):
+            return
+        if not is_six_realms_end and self._active_task.name.isupper() and not title.isupper():
+            self._active_task.name = title
+        self._active_task.last_time = ts
+        self._close_active_battle()
+        self._close_active_task()
+        if is_six_realms_end:
+            self._reset_six_realms_state()
+
+    def _capture_battle_result(self, line: str) -> None:
+        if self._active_task is None or self._active_battle is None:
+            return
+        normalized_task = self._normalize_title(self._active_task.name)
+        if normalized_task not in _WIN_LOSS_TASK_NAMES:
+            return
+        message = line.rsplit("|", 1)[-1].strip()
+        if normalized_task == _DUEL_TASK_NAME:
+            matched = _DUEL_BATTLE_RESULT_RE.match(message)
+            if matched:
+                self._active_battle.result = "win" if matched.group("result").lower() == "true" else "lose"
+            return
+        # 六道之门一局内有多场战斗，持续覆盖为最新结果，收口时即代表最终结算
+        matched = _GENERAL_BATTLE_RESULT_RE.match(message)
+        if matched:
+            self._active_battle.result = "win" if matched.group("result").lower() == "win" else "lose"
 
     def _close_active_battle(self) -> None:
         if self._active_task is None or self._active_battle is None:
             self._active_battle = None
             self._pending_battle_start = False
+            self._pending_battle_kind = "general"
             return
 
-        start_time = self._active_battle.start_time
-        end_time = self._active_battle.last_time
-        if start_time is not None and end_time is not None and end_time >= start_time:
+        battle = self._active_battle
+        start_time = battle.start_time
+        end_time = battle.last_time
+        if not battle.discarded and start_time is not None and end_time is not None and end_time >= start_time:
             duration = round((end_time - start_time).total_seconds(), 3)
-            self._active_task.battle_count += 1
-            self._active_task.battle_total_duration_seconds = round(
-                self._active_task.battle_total_duration_seconds + duration,
-                3,
-            )
+            if battle.kind == "draft_duel":
+                has_result = battle.win_count is not None and battle.lose_count is not None
+                if battle.settled or has_result:
+                    self._active_task.battle_count += 1
+                    self._active_task.battle_total_duration_seconds = round(
+                        self._active_task.battle_total_duration_seconds + duration,
+                        3,
+                    )
+                    record: dict[str, Any] = {"duration_seconds": duration}
+                    if has_result:
+                        record["win_count"] = int(battle.win_count)
+                        record["lose_count"] = int(battle.lose_count)
+                        self._active_task.win_count += int(battle.win_count)
+                        self._active_task.lose_count += int(battle.lose_count)
+                        self._active_task.has_win_loss = True
+                    self._active_task.records.append(record)
+            elif battle.kind == "chess":
+                if battle.settled:
+                    self._active_task.battle_count += 1
+                    self._active_task.battle_total_duration_seconds = round(
+                        self._active_task.battle_total_duration_seconds + duration,
+                        3,
+                    )
+                    record = {"duration_seconds": duration}
+                    if battle.rank is not None:
+                        record["rank"] = int(battle.rank)
+                        rank_key = str(int(battle.rank))
+                        self._active_task.rank_counts[rank_key] = (
+                            self._active_task.rank_counts.get(rank_key, 0) + 1
+                        )
+                    self._active_task.records.append(record)
+            else:
+                self._active_task.battle_count += 1
+                self._active_task.battle_total_duration_seconds = round(
+                    self._active_task.battle_total_duration_seconds + duration,
+                    3,
+                )
+                if self._is_win_loss_task(self._active_task.name):
+                    is_six_realms_task = self._normalize_title(self._active_task.name) in _SIX_REALMS_TASK_NAMES
+                    # 六道之门仅在收到 task ended（正常结算）后才计入胜负，避免中途中断误算为胜利
+                    if (not is_six_realms_task) or battle.settled:
+                        if battle.result == "win":
+                            self._active_task.win_count += 1
+                        elif battle.result == "lose":
+                            self._active_task.lose_count += 1
 
         self._active_battle = None
         self._pending_battle_start = False
+        self._pending_battle_kind = "general"
 
     def _close_active_task(self) -> None:
         if self._active_task is None:
@@ -345,6 +624,7 @@ class LogStatsParser:
             return
 
         duration = round((end_time - start_time).total_seconds(), 3)
+        include_win_loss = self._is_win_loss_task(self._active_task.name) or self._active_task.has_win_loss
         task_data = self.summary.setdefault(
             self._active_task.name,
             {
@@ -352,6 +632,10 @@ class LogStatsParser:
                 "total_duration_seconds": 0.0,
                 "battle_count": 0,
                 "battle_total_duration_seconds": 0.0,
+                "win_count": 0,
+                "lose_count": 0,
+                "has_win_loss": False,
+                "rank_counts": {},
                 "runs": [],
             },
         )
@@ -362,6 +646,12 @@ class LogStatsParser:
             task_data["battle_total_duration_seconds"] + self._active_task.battle_total_duration_seconds,
             3,
         )
+        task_data["win_count"] += self._active_task.win_count
+        task_data["lose_count"] += self._active_task.lose_count
+        if include_win_loss:
+            task_data["has_win_loss"] = True
+        for rank_key, rank_count in self._active_task.rank_counts.items():
+            task_data["rank_counts"][rank_key] = task_data["rank_counts"].get(rank_key, 0) + rank_count
         task_data["runs"].append(
             {
                 "start_time": start_time.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3],
@@ -370,6 +660,11 @@ class LogStatsParser:
                 "battle": self._build_battle_payload(
                     self._active_task.battle_count,
                     self._active_task.battle_total_duration_seconds,
+                    include_win_loss=include_win_loss,
+                    win_count=self._active_task.win_count,
+                    lose_count=self._active_task.lose_count,
+                    rank_counts=self._active_task.rank_counts,
+                    records=self._active_task.records,
                 ),
             }
         )
@@ -386,6 +681,10 @@ class LogStatsParser:
                 "battle": self._build_battle_payload(
                     int(task_data.get("battle_count", 0)),
                     float(task_data.get("battle_total_duration_seconds", 0.0)),
+                    include_win_loss=self._is_win_loss_task(task_name) or bool(task_data.get("has_win_loss", False)),
+                    win_count=int(task_data.get("win_count", 0)),
+                    lose_count=int(task_data.get("lose_count", 0)),
+                    rank_counts=task_data.get("rank_counts"),
                 ),
                 "runs": task_data.get("runs", []),
             }
@@ -400,13 +699,39 @@ class LogStatsParser:
         return round(total_duration, 3)
 
     @staticmethod
-    def _build_battle_payload(count: int, total_duration_seconds: float) -> dict[str, Any] | None:
+    def _build_battle_payload(
+        count: int,
+        total_duration_seconds: float,
+        *,
+        include_win_loss: bool = False,
+        win_count: int = 0,
+        lose_count: int = 0,
+        rank_counts: dict[str, int] | None = None,
+        records: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any] | None:
         if count <= 0:
             return None
-        return {
+        payload: dict[str, Any] = {
             "count": int(count),
             "avg_duration_seconds": round(total_duration_seconds / count, 3),
         }
+        if include_win_loss:
+            payload["win_count"] = int(win_count)
+            payload["lose_count"] = int(lose_count)
+        if rank_counts:
+            sorted_ranks = {
+                str(k): int(v)
+                for k, v in sorted(
+                    rank_counts.items(),
+                    key=lambda item: int(item[0]) if str(item[0]).isdigit() else 999,
+                )
+                if int(v) > 0
+            }
+            if sorted_ranks:
+                payload["rank_counts"] = sorted_ranks
+        if records:
+            payload["records"] = records
+        return payload
 
     @staticmethod
     def _append_duration(total_duration: float, start_time: datetime | None, end_time: datetime | None) -> float:

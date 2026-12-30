@@ -17,9 +17,20 @@ stats_app = APIRouter(
 )
 
 
+class BattleRecordResponse(BaseModel):
+    duration_seconds: float | None = None
+    win_count: int | None = None
+    lose_count: int | None = None
+    rank: int | None = None
+
+
 class BattleStatsResponse(BaseModel):
     count: int
     avg_duration_seconds: float
+    win_count: int | None = None
+    lose_count: int | None = None
+    rank_counts: dict[str, int] | None = None
+    records: list[BattleRecordResponse] | None = None
 
 
 class TaskRunStatsResponse(BaseModel):
@@ -70,7 +81,11 @@ async def stats_available_dates(script_name: str):
     return log_stats_service.list_available_dates(script_name)
 
 
-@stats_app.get("/{script_name}", response_model=StatsResponse)
+@stats_app.get(
+    "/{script_name}",
+    response_model=StatsResponse,
+    response_model_exclude_none=True,
+)
 async def stats_snapshot(
     script_name: str,
     date_text: str = Query(..., alias="date", description="YYYY-MM-DD"),
